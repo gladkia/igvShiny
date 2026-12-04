@@ -1,5 +1,14 @@
 # Changelog
 
+## igvShiny 1.11.1 - 2026-12-04
+
+- Fix gDRstyle devel lints: mark internal helpers
+  [@keywords](https://github.com/keywords) internal, export documented
+  S4 methods
+- Switch macOS and Windows CI to Bioconductor release 3.24 with R 4.6,
+  keeping devel on ubuntu
+  ([\#124](https://github.com/gladkia/igvShiny/issues/124))
+
 ## igvShiny 1.9.53
 
 - Fix local-file track urls on addresses with a query string: strip it

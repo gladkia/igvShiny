@@ -1,9 +1,9 @@
 # Build the payload of a VCF track from a VariantAnnotation object
 
 The browser-free half of `loadVcfTrack`: writes `vcfData` to `path` with
-[`VariantAnnotation::writeVcf`](https://rdrr.io/pkg/VariantAnnotation/man/writeVcf-methods.html)
-and returns the message body the `loadVcfTrack` handler in igvShiny.js
-reads. Needs VariantAnnotation (Suggests).
+`VariantAnnotation::writeVcf` and returns the message body the
+`loadVcfTrack` handler in igvShiny.js reads. Needs VariantAnnotation
+(Suggests).
 
 ## Usage
 

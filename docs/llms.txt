@@ -109,14 +109,6 @@ Arkadiusz Gladki.
 
 ## igvShiny
 
-- [`.packJunctionAttributes()`](https://gladkia.github.io/igvShiny/reference/dot-packJunctionAttributes.md)
-  : Pack junction attributes into a bed name column
-- [`.sanitizeAndMergeOptions()`](https://gladkia.github.io/igvShiny/reference/dot-sanitizeAndMergeOptions.md)
-  : Sanitize and merge track configuration options
-- [`.sanitizeTrack()`](https://gladkia.github.io/igvShiny/reference/dot-sanitizeTrack.md)
-  : Sanitize one startup track specification
-- [`.sanitizeTracks()`](https://gladkia.github.io/igvShiny/reference/dot-sanitizeTracks.md)
-  : Sanitize a list of startup track specifications
 - [`igvShiny()`](https://gladkia.github.io/igvShiny/reference/igvShiny.md)
   : Create an igvShiny instance
 - [`igvShinyOutput()`](https://gladkia.github.io/igvShiny/reference/igvShinyOutput.md)
@@ -211,8 +203,6 @@ Arkadiusz Gladki.
   : Constructor for GWASTrack
 - [`display(`*`<GWASTrack>`*`)`](https://gladkia.github.io/igvShiny/reference/display.md)
   : display the already constructed and configured track
-- [`.sanitizeChromosomeColorMap()`](https://gladkia.github.io/igvShiny/reference/dot-sanitizeChromosomeColorMap.md)
-  : Check a chromosome color map before it reaches igv.js
 - [`getUrl(`*`<GWASTrack>`*`)`](https://gladkia.github.io/igvShiny/reference/getUrl.md)
   : the url of the gwas table
 - [`show(`*`<GWASTrack>`*`)`](https://gladkia.github.io/igvShiny/reference/show.md)
