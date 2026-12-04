@@ -1,3 +1,6 @@
+## igvShiny 1.11.2 - 2026-12-04
+* Fix currentGenomicRegion not firing when showGenomicRegion gets a comma-free chr:start-end region
+
 ## igvShiny 1.11.1 - 2026-12-04
 * Fix gDRstyle devel lints: mark internal helpers @keywords internal, export documented S4 methods
 * Switch macOS and Windows CI to Bioconductor release 3.24 with R 4.6, keeping devel on ubuntu (#124)
