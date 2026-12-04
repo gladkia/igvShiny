@@ -442,7 +442,7 @@ reports the directory in use.
 
 \
 [`sessionInfo`](https://rdrr.io/r/utils/sessionInfo.html)`(``)`\
-`#> R Under development (unstable) (2026-11-26 r90996)`\
+`#> R Under development (unstable) (2026-12-03 r91024)`\
 `#> Platform: x86_64-pc-linux-gnu`\
 `#> Running under: Ubuntu 26.04.1 LTS`\
 `#> `\
@@ -466,7 +466,7 @@ reports the directory in use.
 `#> [8] base     `\
 `#> `\
 `#> other attached packages:`\
-`#> [1] igvShiny_1.11.1      shiny_1.15.0         GenomicRanges_1.67.0`\
+`#> [1] igvShiny_1.11.2      shiny_1.15.0         GenomicRanges_1.67.0`\
 `#> [4] Seqinfo_1.5.0        IRanges_2.49.0       S4Vectors_0.53.1    `\
 `#> [7] BiocGenerics_0.61.1  generics_0.1.4       BiocStyle_2.43.0    `\
 `#> `\
@@ -487,6 +487,6 @@ reports the directory in use.
 `#> [40] htmlwidgets_1.6.4       cluster_2.1.8.3         ragg_1.5.2             `\
 `#> [43] desc_1.4.3              pkgdown_2.2.1           bslib_0.12.0           `\
 `#> [46] later_1.4.8             glue_1.8.1              Rcpp_1.1.2             `\
-`#> [49] systemfonts_1.3.4       xfun_0.63               knitr_1.52             `\
+`#> [49] systemfonts_1.3.5       xfun_0.63               knitr_1.52             `\
 `#> [52] farver_2.1.2            xtable_1.8-8            htmltools_0.5.9        `\
 `#> [55] rmarkdown_2.32          compiler_4.7.0`

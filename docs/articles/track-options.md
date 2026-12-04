@@ -43,7 +43,7 @@ is handed — including the defaults the loader fills in:
 `#> loadBedTrackFromFile`\
 `#>   elementID: igv`\
 `#>   trackName: my regions`\
-`#>   bedFilepath: tracks/file52e43a822870.bed`\
+`#>   bedFilepath: tracks/file22f9687e3a04.bed`\
 `#>   color: `\
 `#>   trackHeight: 50`\
 `#>   displayMode: EXPANDED`\
@@ -337,7 +337,7 @@ without it the parser guesses the layout from header names it recognises
 `#> loadGwasTrack`\
 `#>   elementID: igv`\
 `#>   trackName: gwas`\
-`#>   gwasDataFilepath: tracks/file52e47e5d8645.gwas`\
+`#>   gwasDataFilepath: tracks/file22f92f186bf5.gwas`\
 `#>   color: red`\
 `#>   trackHeight: 200`\
 `#>   autoscale: FALSE`\
@@ -496,7 +496,7 @@ options that are useful from R, and it grows.
 
 \
 [`sessionInfo`](https://rdrr.io/r/utils/sessionInfo.html)`(``)`\
-`#> R Under development (unstable) (2026-11-26 r90996)`\
+`#> R Under development (unstable) (2026-12-03 r91024)`\
 `#> Platform: x86_64-pc-linux-gnu`\
 `#> Running under: Ubuntu 26.04.1 LTS`\
 `#> `\
@@ -520,7 +520,7 @@ options that are useful from R, and it grows.
 `#> [8] base     `\
 `#> `\
 `#> other attached packages:`\
-`#> [1] igvShiny_1.11.1      shiny_1.15.0         GenomicRanges_1.67.0`\
+`#> [1] igvShiny_1.11.2      shiny_1.15.0         GenomicRanges_1.67.0`\
 `#> [4] Seqinfo_1.5.0        IRanges_2.49.0       S4Vectors_0.53.1    `\
 `#> [7] BiocGenerics_0.61.1  generics_0.1.4       BiocStyle_2.43.0    `\
 `#> `\
@@ -541,6 +541,6 @@ options that are useful from R, and it grows.
 `#> [40] htmlwidgets_1.6.4       cluster_2.1.8.3         ragg_1.5.2             `\
 `#> [43] desc_1.4.3              pkgdown_2.2.1           bslib_0.12.0           `\
 `#> [46] later_1.4.8             glue_1.8.1              Rcpp_1.1.2             `\
-`#> [49] systemfonts_1.3.4       xfun_0.63               knitr_1.52             `\
+`#> [49] systemfonts_1.3.5       xfun_0.63               knitr_1.52             `\
 `#> [52] farver_2.1.2            xtable_1.8-8            htmltools_0.5.9        `\
 `#> [55] rmarkdown_2.32          compiler_4.7.0`
