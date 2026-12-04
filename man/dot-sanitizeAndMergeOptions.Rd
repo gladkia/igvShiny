@@ -25,4 +25,4 @@ JavaScript.
 \description{
 Sanitize and merge track configuration options
 }
-\keyword{igvShiny}
+\keyword{internal}

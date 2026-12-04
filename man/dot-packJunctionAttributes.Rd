@@ -15,4 +15,4 @@ A character vector, one packed name field per row.
 \description{
 Pack junction attributes into a bed name column
 }
-\keyword{igvShiny}
+\keyword{internal}

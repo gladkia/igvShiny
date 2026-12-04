@@ -95,7 +95,7 @@
 #' track; defaults to the global allowlist
 #' @return A merged and sanitized list of options ready to be sent to
 #' JavaScript.
-#' @keywords igvShiny
+#' @keywords internal
 .sanitizeAndMergeOptions <- function(baseOptions, userOptions,
                                      allowed = .validIgvTrackOptions) {
   checkmate::assert_character(allowed, any.missing = FALSE)
@@ -155,7 +155,7 @@
 #' the startup list itself.
 #' @return A sanitized list of track configurations; invalid entries or keys
 #' are dropped with a warning.
-#' @keywords igvShiny
+#' @keywords internal
 .sanitizeTracks <- function(tracks, depth = 1L) {
   if (is.null(tracks) || length(tracks) == 0) {
     return(list())
@@ -173,7 +173,7 @@
 #' @param track A named list, one igv.js track configuration.
 #' @param depth An integer, how deep this track sits in a merged track.
 #' @return The sanitized track, or NULL if it cannot be used.
-#' @keywords igvShiny
+#' @keywords internal
 .sanitizeTrack <- function(track, depth) {
   if (!is.list(track) || is.null(names(track)) || any(is.na(names(track))) ||
       any(names(track) == "")) {
@@ -2449,7 +2449,7 @@ loadSpliceJunctionTrackFromURL <-
 #' Pack junction attributes into a bed name column
 #' @param tbl A data.frame of junctions.
 #' @return A character vector, one packed name field per row.
-#' @keywords igvShiny
+#' @keywords internal
 .packJunctionAttributes <- function(tbl) {
   columns <- intersect(.junctionAttributeColumns, colnames(tbl))
   if (length(columns) == 0) {

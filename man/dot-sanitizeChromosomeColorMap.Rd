@@ -15,4 +15,4 @@ the map as a named list, empty if nothing was supplied
 \description{
 Check a chromosome color map before it reaches igv.js
 }
-\keyword{GWASTrack_class}
+\keyword{internal}
