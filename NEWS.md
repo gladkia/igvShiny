@@ -1,4 +1,4 @@
-## igvShiny 1.11.1
+## igvShiny 1.11.1 - 2026-12-04
 * Fix gDRstyle devel lints: mark internal helpers @keywords internal, export documented S4 methods
 * Switch macOS and Windows CI to R-devel, required by Bioconductor 3.25
 
