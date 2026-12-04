@@ -460,3 +460,93 @@ test_that("a track loaded before the browser is ready is not dropped (#185)", {
 
     app$stop()
 })
+
+test_that("showGenomicRegion reports a region given in the emitted form", {
+    # showGenomicRegion wrote the requested string into the widget's last
+    # locus before igv.js finished the search, so when locuschange came back
+    # with the very same "chr:start-end" string it was dropped as a duplicate
+    # and currentGenomicRegion never fired. Sending back a region the widget
+    # itself reported is the plain way to hit that.
+    options(chromote.timeout = 120)
+
+    port <- local_server()
+    app_file <- tempfile(fileext = ".R")
+    writeLines(sprintf('
+        library(shiny)
+        library(igvShiny)
+
+        ui <- fluidPage(
+            textInput("target", "Target", ""),
+            actionButton("goButton", "Go"),
+            verbatimTextOutput("region"),
+            igvShinyOutput("igvShiny_0")
+        )
+
+        server <- function(input, output, session) {
+            output$igvShiny_0 <- renderIgvShiny(igvShiny(
+                parseAndValidateGenomeSpec(
+                    genomeName = "ribo",
+                    initialLocus = "all",
+                    stockGenome = FALSE,
+                    dataMode = "http",
+                    fasta = "%s",
+                    fastaIndex = "%s",
+                    genomeAnnotation = "%s"
+                )
+            ))
+            observeEvent(input$goButton, {
+                showGenomicRegion(session, "igvShiny_0", input$target)
+            })
+            output$region <- renderText({
+                input[["currentGenomicRegion.igvShiny_0"]]
+            })
+        }
+
+        shinyApp(ui = ui, server = server)',
+        local_url(port, "ribosomal-RNA-gene.fasta"),
+        local_url(port, "ribosomal-RNA-gene.fasta.fai"),
+        local_url(port, "ribosomal-RNA-gene.gff3")
+    ), app_file)
+
+    app <- AppDriver$new(
+        app_dir = shiny::shinyAppFile(app_file),
+        name = "igv-shiny-show-emitted-region",
+        height = 695,
+        width = 1235,
+        load_timeout = 1e+6,
+        timeout = 1e+6
+    )
+    on.exit(app$stop(), add = TRUE)
+    app$wait_for_value(input = "igvReady")
+    Sys.sleep(2)
+
+    # poll until the reported region differs from `old`, or 30 s pass
+    .waitForNewRegion <- function(old) {
+        deadline <- Sys.time() + 30
+        repeat {
+            value <- app$get_value(output = "region")
+            if (!is.null(value) && nzchar(value) && !identical(value, old)) {
+                return(value)
+            }
+            if (Sys.time() > deadline) {
+                return(old)
+            }
+            Sys.sleep(0.5)
+        }
+    }
+    .goTo <- function(region) {
+        app$set_inputs(target = region)
+        app$click("goButton")
+    }
+
+    .goTo("U13369.1:7,276-8,225")
+    reported <- .waitForNewRegion("")
+    expect_match(reported, "^U13369\\.1:[0-9]+-[0-9]+$")
+
+    .goTo("U13369.1:1,000-2,000")
+    elsewhere <- .waitForNewRegion(reported)
+    expect_false(identical(elsewhere, reported))
+
+    .goTo(reported)
+    expect_identical(.waitForNewRegion(elsewhere), reported)
+})

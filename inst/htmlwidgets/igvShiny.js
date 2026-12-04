@@ -647,8 +647,11 @@ addBrowserMessageHandler("showGenomicRegion",
     function(message) {
         var elementID = message.elementID;
         var igvBrowser = document.getElementById(elementID).igvBrowser;
+        // chromLocString is left to the locuschange handler: setting it here,
+        // before the async search lands, made a request already in the emitted
+        // "chr:start-end" form look like a duplicate, and currentGenomicRegion
+        // never fired for it.
         igvBrowser.search(message.region)
-        document.getElementById(elementID).chromLocString = message.region;
         });
 
 //------------------------------------------------------------------------------------------------------------------------
