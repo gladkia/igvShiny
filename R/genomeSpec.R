@@ -213,7 +213,7 @@ parseAndValidateGenomeSpec <- function(genomeName,
     if (!is.na(genomeAnnotation))
       stopifnot(exists.function(genomeAnnotation))
 
-    options[["genomeName"]]  <- genomeName
+    options[["genomeName"]] <- genomeName
     options[["fasta"]] <- fasta
     options[["fastaIndex"]] <- fastaIndex
     options[["initialLocus"]] <- initialLocus

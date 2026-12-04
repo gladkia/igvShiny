@@ -38,7 +38,7 @@ test_that("Cached (caas) genomes are retrieved quickly", {
     c("hg38", "hg19", "mm10", "tair10", "custom", "dm6", "sacCer3") %in% caasg
   ))
 
-  t2 <- system.time(cssg  <- get_css_genomes())
+  t2 <- system.time(cssg <- get_css_genomes())
   # with the registry reachable the fetch takes real time; when it is not
   # (offline CI), get_css_genomes falls back to the built-in list instantly
   # and there is nothing to time

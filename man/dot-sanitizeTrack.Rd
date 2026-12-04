@@ -17,4 +17,4 @@ The sanitized track, or NULL if it cannot be used.
 \description{
 Sanitize one startup track specification
 }
-\keyword{igvShiny}
+\keyword{internal}

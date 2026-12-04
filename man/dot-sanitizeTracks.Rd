@@ -19,4 +19,4 @@ are dropped with a warning.
 \description{
 Sanitize a list of startup track specifications
 }
-\keyword{igvShiny}
+\keyword{internal}

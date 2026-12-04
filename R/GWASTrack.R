@@ -44,7 +44,7 @@ setGeneric("getUrl",
 #'
 #' @param map a named list or character vector of colors, possibly empty
 #' @return the map as a named list, empty if nothing was supplied
-#' @keywords GWASTrack_class
+#' @keywords internal
 .sanitizeChromosomeColorMap <- function(map) {
   if (is.null(map) || length(map) == 0) {
     return(list())

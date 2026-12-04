@@ -153,6 +153,7 @@ setGeneric("trackSize", signature = "obj",
            function(obj) standardGeneric("trackSize"))
 
 #' @rdname trackInfo
+#' @export
 setMethod("trackInfo", "Track", function(obj) {
   list(
     trackType = obj@trackType,
@@ -163,6 +164,7 @@ setMethod("trackInfo", "Track", function(obj) {
 })
 
 #' @rdname trackInfo
+#' @export
 setMethod("trackSize", "Track", function(obj) {
   if (!methods::.hasSlot(obj, "coreObject"))
     return(NA_integer_)
@@ -918,6 +920,7 @@ setGeneric("loadTrack", signature = "track",
            function(session, id, track, ...) standardGeneric("loadTrack"))
 
 #' @rdname loadTrack
+#' @export
 setMethod("loadTrack", "Track", function(session, id, track, ...) {
   stop(sprintf("igvShiny: loadTrack has no method for a track of class %s",
                class(track)[1]))
@@ -936,6 +939,7 @@ setMethod("loadTrack", "igvAnnotationTrack",
 })
 
 #' @rdname loadTrack
+#' @export
 setMethod("loadTrack", "QuantitativeTrack",
           function(session, id, track, deleteTracksOfSameName = TRUE,
                    trackConfig = list(), validateReference = TRUE) {
@@ -1457,16 +1461,19 @@ BedpeInteractionsTrack <- function(trackName,
 
 #-------------------------------------------------------------------------------
 #' @rdname trackInfo
+#' @export
 setMethod("trackSize", "GenomicAlignmentTrack", function(obj) {
   length(obj@alignment)
 })
 
 #' @rdname trackInfo
+#' @export
 setMethod("trackSize", "VariantTrack", function(obj) {
   if (is.null(obj@vcf.obj)) NA_integer_ else length(obj@vcf.obj)
 })
 
 #' @rdname trackInfo
+#' @export
 setMethod("trackSize", "GFF3Track", function(obj) {
   if (NROW(obj@tbl) > 0L) NROW(obj@tbl) else NA_integer_
 })
@@ -1637,6 +1644,7 @@ setMethod(".trackPayload", "BedpeInteractionsTrack",
 
 #-------------------------------------------------------------------------------
 #' @rdname loadTrack
+#' @export
 setMethod("loadTrack", "GenomicAlignmentTrack",
           function(session, id, track, deleteTracksOfSameName = TRUE,
                    trackConfig = list(), validateReference = TRUE) {
@@ -1645,6 +1653,7 @@ setMethod("loadTrack", "GenomicAlignmentTrack",
 })
 
 #' @rdname loadTrack
+#' @export
 setMethod("loadTrack", "RemoteAlignmentTrack",
           function(session, id, track, deleteTracksOfSameName = TRUE,
                    trackConfig = list(), validateReference = TRUE) {
@@ -1653,6 +1662,7 @@ setMethod("loadTrack", "RemoteAlignmentTrack",
 })
 
 #' @rdname loadTrack
+#' @export
 setMethod("loadTrack", "CramTrack",
           function(session, id, track, deleteTracksOfSameName = TRUE,
                    trackConfig = list(), validateReference = TRUE) {
@@ -1661,6 +1671,7 @@ setMethod("loadTrack", "CramTrack",
 })
 
 #' @rdname loadTrack
+#' @export
 setMethod("loadTrack", "VariantTrack",
           function(session, id, track, deleteTracksOfSameName = TRUE,
                    trackConfig = list(), validateReference = TRUE) {
@@ -1669,6 +1680,7 @@ setMethod("loadTrack", "VariantTrack",
 })
 
 #' @rdname loadTrack
+#' @export
 setMethod("loadTrack", "GFF3Track",
           function(session, id, track, deleteTracksOfSameName = TRUE,
                    trackConfig = list(), validateReference = TRUE) {
@@ -1684,6 +1696,7 @@ setMethod("loadTrack", "GFF3Track",
 })
 
 #' @rdname loadTrack
+#' @export
 setMethod("loadTrack", "BedpeInteractionsTrack",
           function(session, id, track, deleteTracksOfSameName = TRUE,
                    trackConfig = list(), validateReference = TRUE) {
@@ -1694,6 +1707,7 @@ setMethod("loadTrack", "BedpeInteractionsTrack",
 # igvShiny's own GWASTrack is not a Track (see dev/m1-plan.md): loadTrack is
 # display() under the M1 name, so both put the same message on the wire.
 #' @rdname loadTrack
+#' @export
 setMethod("loadTrack", "GWASTrack",
           function(session, id, track, deleteTracksOfSameName = TRUE,
                    trackConfig = list(), validateReference = TRUE) {
@@ -1749,6 +1763,7 @@ setMethod("loadTrack", "GWASTrack",
 }
 
 #' @rdname loadTrack
+#' @export
 setMethod("loadTrack", "list",
           function(session, id, track, deleteTracksOfSameName = TRUE,
                    trackConfig = list(), validateReference = TRUE) {
