@@ -84,8 +84,11 @@ jobs:
       matrix:
         config:
           - { os: ubuntu-latest, r: '4.5', bioc: 'devel', cont: "bioconductor/bioconductor_docker:devel", rspm: "https://packagemanager.rstudio.com/cran/__linux__/jammy/latest" }
-          - { os: macOS-latest, r: 'devel', bioc: 'devel'}
-          - { os: windows-latest, r: 'devel', bioc: 'devel'}
+          ## macOS/Windows run against the current Bioc release (#124): Bioc devel
+          ## 3.25 needs R 4.7, which has no CRAN/Bioc binaries there yet, so devel
+          ## stays on the ubuntu container and the Bioc build farm.
+          - { os: macOS-latest, r: '4.6', bioc: '3.24'}
+          - { os: windows-latest, r: '4.6', bioc: '3.24'}
         ## Check https://github.com/r-lib/actions/tree/master/examples
         ## for examples using the http-user-agent
     env:

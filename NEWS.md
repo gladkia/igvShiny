@@ -1,6 +1,6 @@
 ## igvShiny 1.11.1 - 2026-12-04
 * Fix gDRstyle devel lints: mark internal helpers @keywords internal, export documented S4 methods
-* Switch macOS and Windows CI to R-devel, required by Bioconductor 3.25
+* Switch macOS and Windows CI to Bioconductor release 3.24 with R 4.6, keeping devel on ubuntu (#124)
 
 ## igvShiny 1.9.53
 * Fix local-file track urls on addresses with a query string: strip it for every loader, not just bed/bedpe (#88)
