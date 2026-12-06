@@ -414,6 +414,48 @@ function runHarness(jsPath, scenario) {
          results.trackConfig = configs.slice();
       }
 
+      if (scenario === 'region-request') {
+         // Only on request: getGenomicRegion with a requestId (igvR) answers
+         // after pending searches, from the view itself, on its own input
+         pend.length = 0;
+         inputs.length = 0;
+         let finishSearch;
+         const browser = mkBrowser('hg38');
+         browser.referenceFrameList = [{ chr: 'chr1', start: 99, end: 200 }];
+         browser.search = (region) => new Promise((res) => {
+            finishSearch = () => {
+               browser.referenceFrameList = [{ chr: 'chr2', start: 9, end: 60 }];
+               res();
+            };
+         });
+         w.renderValue(opts('hg38'));
+         // before the browser exists: queued, answered once it does
+         handlers.getGenomicRegion({ elementID: 'igv1', requestId: 1 });
+         const beforeReady = inputs.length;
+         pend[0].res(browser);
+         await tick(); await tick();
+         const first = inputs.slice();
+         inputs.length = 0;
+         // a pending search delays the reply until it lands
+         handlers.showGenomicRegion({ elementID: 'igv1', region: 'chr2:10-60' });
+         handlers.getGenomicRegion({ elementID: 'igv1', requestId: 2 });
+         await tick(); await tick();
+         const duringSearch = inputs.length;
+         finishSearch();
+         await tick(); await tick();
+         const second = inputs.slice();
+         inputs.length = 0;
+         // without a requestId: the cached value on the old input, as before
+         handlers.getGenomicRegion({ elementID: 'igv1' });
+         results.regionRequest = {
+            beforeReady: beforeReady,
+            first: first,
+            duringSearch: duringSearch,
+            second: second,
+            legacy: inputs.slice()
+         };
+      }
+
       return results;
    })();
 }

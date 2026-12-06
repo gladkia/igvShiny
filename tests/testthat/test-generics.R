@@ -79,3 +79,33 @@ test_that("the default methods work through a module's session_proxy", {
     expect_no_error(removeTracksByName(session, session$ns("igvShiny_0"), "t3"))
   })
 })
+
+test_that("getGenomicRegion with a requestId answers once, fresh, on its own input", {
+  skip_if_not(nzchar(Sys.which("node")), "Node.js not available")
+  binding <- system.file("htmlwidgets", "igvShiny.js", package = "igvShiny")
+  harness <- test_path("helper-js-harness.js")
+  out <- system2(Sys.which("node"),
+                 args = c(shQuote(harness), shQuote(binding), "region-request"),
+                 stdout = TRUE)
+  res <- jsonlite::fromJSON(paste(out, collapse = "\n"),
+                            simplifyVector = FALSE)$regionRequest
+  replies <- function(x) {
+    Filter(function(i) i$key == "currentGenomicRegionReply.igv1", x)
+  }
+  # a request sent before the browser exists is queued, not answered with
+  # an undefined region
+  expect_identical(res$beforeReady, 0L)
+  first <- replies(res$first)
+  expect_length(first, 1L)
+  expect_identical(first[[1]]$value,
+                   list(requestId = 1L, region = "chr1:100-200"))
+  # no reply while a search issued before the request is still running,
+  # then the region the search landed on, not the cached one
+  expect_identical(res$duringSearch, 0L)
+  expect_length(res$second, 1L)
+  expect_identical(res$second[[1]]$value,
+                   list(requestId = 2L, region = "chr2:10-60"))
+  # without a requestId: the cached value on currentGenomicRegion.<id>
+  expect_identical(res$legacy[[1]]$key, "currentGenomicRegion.igv1")
+  expect_identical(res$legacy[[1]]$value, "chr1")
+})

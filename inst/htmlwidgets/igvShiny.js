@@ -37,6 +37,11 @@ var igvPendingMessages = {};
 
 function addBrowserMessageHandler(name, handler) {
    Shiny.addCustomMessageHandler(name, function(message) {
+      return runWhenBrowserReady(name, message, handler);
+   });
+}
+
+function runWhenBrowserReady(name, message, handler) {
       var container = document.getElementById(message.elementID);
       if (container && container.igvBrowser) {
          return handler(message);
@@ -56,7 +61,6 @@ function addBrowserMessageHandler(name, handler) {
          run: function() { handler(message); }
       });
       igvPendingMessages[message.elementID] = queue;
-   });
 }
 
 function flushPendingMessages(elementID) {
@@ -249,10 +253,7 @@ HTMLWidgets.widget({
                    // its input as 1-based and subtracts one. Emitting the raw value cost
                    // a base per round trip, so an app that reported a region and later
                    // sent it back crept left one step at a time (#126).
-                   var refFrame = referenceFrameList[0];
-                   var chromLocString = (refFrame.chr === "all")
-                      ? "all"
-                      : refFrame.chr + ":" + (Math.floor(refFrame.start) + 1) + "-" + Math.round(refFrame.end);
+                   var chromLocString = chromLocStringFromFrame(referenceFrameList[0]);
                    
                    // Compare against this widget's own last locus, not a global:
                    // two widgets sitting at the same locus would otherwise
@@ -372,14 +373,25 @@ function moduleNamespace(ns, nameEvent)
 // getGenomicRegion handler - and they used to build the module-scoped name
 // differently, so a module named anything but "igv" never received the reply
 // (#134). Build both names here so the two paths cannot drift again.
-function currentGenomicRegionEventNames(elementID)
+function currentGenomicRegionEventNames(elementID, prefix)
 {
+  prefix = prefix || "currentGenomicRegion.";
   var el = document.getElementById(elementID);
   var ns = (el && el.moduleNS) ? el.moduleNS : "";
   return {
-     plain: "currentGenomicRegion." + elementID,
-     scoped: moduleNamespace(ns, "currentGenomicRegion.") + elementID.replace(ns, "")
+     plain: prefix + elementID,
+     scoped: moduleNamespace(ns, prefix) + elementID.replace(ns, "")
      }
+}
+//------------------------------------------------------------------------------------------------------------
+// The comma-free "chr:start-end" string currentGenomicRegion has always
+// emitted, built from an igv.js reference frame. The frame start is 0-based,
+// the emitted start 1-based (#126); the whole-genome view is "all".
+function chromLocStringFromFrame(refFrame)
+{
+  return (refFrame.chr === "all")
+     ? "all"
+     : refFrame.chr + ":" + (Math.floor(refFrame.start) + 1) + "-" + Math.round(refFrame.end);
 }
 //------------------------------------------------------------------------------------------------------------
 // A stock genome is normally requested by bare id and igv.js resolves it
@@ -646,18 +658,26 @@ addBrowserMessageHandler("showGenomicRegion",
 
     function(message) {
         var elementID = message.elementID;
-        var igvBrowser = document.getElementById(elementID).igvBrowser;
+        var container = document.getElementById(elementID);
+        var igvBrowser = container.igvBrowser;
         // chromLocString is left to the locuschange handler: setting it here,
         // before the async search lands, made a request already in the emitted
         // "chr:start-end" form look like a duplicate, and currentGenomicRegion
         // never fired for it.
-        igvBrowser.search(message.region)
+        var search = Promise.resolve(igvBrowser.search(message.region));
+        // a getGenomicRegion request with a requestId waits for every search
+        // issued before it; a failed search must not block that reply
+        container.igvSearch = Promise.all([container.igvSearch, search])
+           .catch(function() {});
         });
 
 //------------------------------------------------------------------------------------------------------------------------
 Shiny.addCustomMessageHandler("getGenomicRegion",
 
     function(message) {
+       if (message.requestId !== undefined && message.requestId !== null) {
+          return replyGenomicRegion(message);
+       }
        var elementID = message.elementID;
        var currentValue = document.getElementById(elementID).chromLocString;
        igvshiny_log("current chromLocString: " + currentValue)
@@ -671,6 +691,33 @@ Shiny.addCustomMessageHandler("getGenomicRegion",
           Shiny.setInputValue(eventNames.scoped, currentValue, {priority: "event"});
           }
        })
+
+//------------------------------------------------------------------------------------------------------------------------
+// getGenomicRegion with a requestId: a caller that blocks on the answer (igvR)
+// cannot tell a reply from a locuschange event or a late reply to an earlier
+// request on currentGenomicRegion.<id>, and the cached chromLocString lags the
+// view by the locuschange debounce. This reply waits for the searches already
+// issued, reads the view itself, and echoes the id on its own input,
+// currentGenomicRegionReply.<id>. Queued until the browser exists.
+function replyGenomicRegion(message)
+{
+   runWhenBrowserReady("getGenomicRegion", message, function(message) {
+      var container = document.getElementById(message.elementID);
+      Promise.resolve(container.igvSearch).then(function() {
+         var frames = container.igvBrowser.referenceFrameList;
+         var region = (frames && frames.length > 0)
+            ? chromLocStringFromFrame(frames[0])
+            : container.chromLocString;
+         var reply = {requestId: message.requestId, region: region};
+         var names = currentGenomicRegionEventNames(message.elementID,
+                                                    "currentGenomicRegionReply.");
+         Shiny.setInputValue(names.plain, reply, {priority: "event"});
+         if(names.scoped != names.plain){
+            Shiny.setInputValue(names.scoped, reply, {priority: "event"});
+            }
+         });
+      });
+}
 
 //------------------------------------------------------------------------------------------------------------------------
 addBrowserMessageHandler("removeTracksByName",
