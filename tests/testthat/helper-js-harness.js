@@ -69,7 +69,13 @@ function runHarness(jsPath, scenario) {
       }
    };
    global.Shiny = {
-      addCustomMessageHandler: (n, f) => { handlers[n] = f; },
+      addCustomMessageHandler: (n, f) => {
+         handlers[n] = f;
+         // igvR's shim replays messages buffered before registration at once
+         if (scenario === 'early-region-request' && n === 'getGenomicRegion') {
+            f({ elementID: 'igv1', requestId: 1 });
+         }
+      },
       setInputValue: (k, v) => { inputs.push({ key: k, value: v }); }
    };
    global.HTMLWidgets = {
@@ -412,6 +418,143 @@ function runHarness(jsPath, scenario) {
             url: 'https://example.org/a.bw', order: 3
          });
          results.trackConfig = configs.slice();
+      }
+
+      if (scenario === 'early-region-request') {
+         // a request replayed during handler registration (before the
+         // widget script has finished loading) is answered, not fatal
+         pend.length = 0;
+         inputs.length = 0;
+         const b = mkBrowser('hg38');
+         b.referenceFrameList = [{ chr: 'chr1', start: 9, end: 20 }];
+         w.renderValue(opts('hg38'));
+         pend[0].res(b);
+         await tick(); await tick(); await tick();
+         results.earlyRegionRequest = {
+            status: el.igvStatus,
+            replies: inputs.filter((i) => i.key.startsWith('currentGenomicRegionReply'))
+         };
+      }
+
+      if (scenario === 'region-request') {
+         // Only on request: getGenomicRegion with a requestId (igvR) answers
+         // after pending searches, from the view itself, on its own input
+         pend.length = 0;
+         inputs.length = 0;
+         let finishSearch;
+         const browser = mkBrowser('hg38');
+         browser.referenceFrameList = [{ chr: 'chr1', start: 99, end: 200 }];
+         browser.search = (region) => new Promise((res) => {
+            finishSearch = () => {
+               browser.referenceFrameList = [{ chr: 'chr2', start: 9, end: 60 }];
+               res();
+            };
+         });
+         w.renderValue(opts('hg38'));
+         // before the browser exists: queued, answered once it does
+         handlers.getGenomicRegion({ elementID: 'igv1', requestId: 1 });
+         const beforeReady = inputs.length;
+         pend[0].res(browser);
+         await tick(); await tick();
+         const first = inputs.slice();
+         inputs.length = 0;
+         // a pending search delays the reply until it lands
+         handlers.showGenomicRegion({ elementID: 'igv1', region: 'chr2:10-60' });
+         handlers.getGenomicRegion({ elementID: 'igv1', requestId: 2 });
+         await tick(); await tick();
+         const duringSearch = inputs.length;
+         finishSearch();
+         await tick(); await tick();
+         const second = inputs.slice();
+         inputs.length = 0;
+         // a slow search, then a failing one: the reply waits for the slow one
+         const settle = [];
+         browser.search = (region) => new Promise((res, rej) => {
+            settle.push({ region, res, rej });
+         });
+         handlers.showGenomicRegion({ elementID: 'igv1', region: 'chr3:1-100' });
+         handlers.showGenomicRegion({ elementID: 'igv1', region: 'bogus' });
+         handlers.getGenomicRegion({ elementID: 'igv1', requestId: 3 });
+         settle[1].rej(new Error('not found'));
+         await tick(); await tick();
+         const afterFailedSearch = inputs.length;
+         browser.referenceFrameList = [{ chr: 'chr3', start: 0, end: 100 }];
+         settle[0].res();
+         await tick(); await tick();
+         const third = inputs.slice();
+         inputs.length = 0;
+         const replies = () => inputs.filter((i) => i.key.startsWith('currentGenomicRegionReply'));
+         // re-rendered while a request waits on the old browser's search: the
+         // new browser answers as soon as it is ready, old search still pending
+         handlers.showGenomicRegion({ elementID: 'igv1', region: 'chr4:1-100' });
+         handlers.getGenomicRegion({ elementID: 'igv1', requestId: 4 });
+         pend.length = 0;
+         w.renderValue(opts('mm10'));
+         await tick(); await tick();
+         const duringRerender = replies().length;
+         const fresh = mkBrowser('mm10');
+         fresh.referenceFrameList = [{ chr: 'chr7', start: 0, end: 50 }];
+         pend[0].res(fresh);
+         await tick(); await tick(); await tick();
+         const fourth = replies();
+         settle[2].res();               // the old search lands late: no second reply
+         await tick(); await tick();
+         const fourthAfterOld = replies().length;
+         inputs.length = 0;
+         // two re-renders in a row: a request waiting through both is answered
+         // by the browser that finally comes up
+         fresh.search = (region) => new Promise((res) => settle.push({ region, res }));
+         handlers.showGenomicRegion({ elementID: 'igv1', region: 'chr5:1-100' });
+         handlers.getGenomicRegion({ elementID: 'igv1', requestId: 5 });
+         pend.length = 0;
+         w.renderValue(opts('b'));
+         settle[settle.length - 1].res();
+         await tick(); await tick();
+         w.renderValue(opts('c'));
+         const third2 = mkBrowser('c');
+         third2.referenceFrameList = [{ chr: 'chr8', start: 0, end: 80 }];
+         pend[1].res(third2);
+         await tick(); await tick(); await tick();
+         const fifth = replies();
+         inputs.length = 0;
+         // the element replaced by another with the same id: a request waiting
+         // on the detached element's search never reports the detached browser
+         third2.search = (region) => new Promise((res) => settle.push({ region, res }));
+         handlers.showGenomicRegion({ elementID: 'igv1', region: 'chr6:1-100' });
+         handlers.getGenomicRegion({ elementID: 'igv1', requestId: 6 });
+         const replacement = makeElement('igv1');
+         replacement.igvBrowser = mkBrowser('replacement');
+         replacement.igvBrowser.referenceFrameList = [{ chr: 'chr9', start: 0, end: 90 }];
+         const prevLookup = global.document.getElementById;
+         global.document.getElementById = (id) => (id === 'igv1' ? replacement : prevLookup(id));
+         settle[settle.length - 1].res();
+         await tick(); await tick(); await tick();
+         // the mounted replacement is ready and idle: it answers request 6
+         // without waiting for another request
+         const detached = replies().slice();
+         inputs.length = 0;
+         handlers.getGenomicRegion({ elementID: 'igv1', requestId: 7 });
+         await tick(); await tick();
+         const sixth = replies();
+         global.document.getElementById = prevLookup;
+         inputs.length = 0;
+         // without a requestId: the cached value on the old input, as before
+         handlers.getGenomicRegion({ elementID: 'igv1' });
+         results.regionRequest = {
+            beforeReady: beforeReady,
+            first: first,
+            duringSearch: duringSearch,
+            second: second,
+            afterFailedSearch: afterFailedSearch,
+            third: third,
+            duringRerender: duringRerender,
+            fourth: fourth,
+            fourthAfterOld: fourthAfterOld,
+            fifth: fifth,
+            detached: detached,
+            sixth: sixth,
+            legacy: inputs.slice()
+         };
       }
 
       return results;

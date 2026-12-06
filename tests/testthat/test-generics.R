@@ -79,3 +79,70 @@ test_that("the default methods work through a module's session_proxy", {
     expect_no_error(removeTracksByName(session, session$ns("igvShiny_0"), "t3"))
   })
 })
+
+test_that("getGenomicRegion with a requestId answers once, fresh, on its own input", {
+  skip_if_not(nzchar(Sys.which("node")), "Node.js not available")
+  binding <- system.file("htmlwidgets", "igvShiny.js", package = "igvShiny")
+  harness <- test_path("helper-js-harness.js")
+  out <- system2(Sys.which("node"),
+                 args = c(shQuote(harness), shQuote(binding), "region-request"),
+                 stdout = TRUE)
+  res <- jsonlite::fromJSON(paste(out, collapse = "\n"),
+                            simplifyVector = FALSE)$regionRequest
+  replies <- function(x) {
+    Filter(function(i) i$key == "currentGenomicRegionReply.igv1", x)
+  }
+  # a request sent before the browser exists is queued, not answered with
+  # an undefined region
+  expect_identical(res$beforeReady, 0L)
+  first <- replies(res$first)
+  expect_length(first, 1L)
+  expect_identical(first[[1]]$value,
+                   list(requestId = 1L, region = "chr1:100-200"))
+  # no reply while a search issued before the request is still running,
+  # then the region the search landed on, not the cached one
+  expect_identical(res$duringSearch, 0L)
+  expect_length(res$second, 1L)
+  expect_identical(res$second[[1]]$value,
+                   list(requestId = 2L, region = "chr2:10-60"))
+  # a failing search issued after a slow one does not end the wait early
+  expect_identical(res$afterFailedSearch, 0L)
+  expect_length(res$third, 1L)
+  expect_identical(res$third[[1]]$value,
+                   list(requestId = 3L, region = "chr3:1-100"))
+  # re-rendered while waiting: no reply from the old browser; the new one
+  # answers as soon as it is ready, even with the old search still pending,
+  # and the late old search adds no second reply
+  expect_identical(res$duringRerender, 0L)
+  expect_length(res$fourth, 1L)
+  expect_identical(res$fourth[[1]]$value,
+                   list(requestId = 4L, region = "chr7:1-50"))
+  expect_identical(res$fourthAfterOld, 1L)
+  # two re-renders in a row: answered by the browser that finally comes up
+  expect_length(res$fifth, 1L)
+  expect_identical(res$fifth[[1]]$value,
+                   list(requestId = 5L, region = "chr8:1-80"))
+  # element replaced by one whose browser is already ready and idle: the
+  # waiting request is answered by it at once, never by the detached one
+  expect_identical(lapply(res$detached, `[[`, "value"),
+                   list(list(requestId = 6L, region = "chr9:1-90")))
+  expect_identical(lapply(res$sixth, `[[`, "value"),
+                   list(list(requestId = 7L, region = "chr9:1-90")))
+  # without a requestId: the cached value on currentGenomicRegion.<id>
+  expect_identical(res$legacy[[1]]$key, "currentGenomicRegion.igv1")
+})
+
+test_that("a getGenomicRegion request replayed at handler registration is answered", {
+  skip_if_not(nzchar(Sys.which("node")), "Node.js not available")
+  binding <- system.file("htmlwidgets", "igvShiny.js", package = "igvShiny")
+  harness <- test_path("helper-js-harness.js")
+  out <- system2(Sys.which("node"),
+                 args = c(shQuote(harness), shQuote(binding),
+                          "early-region-request"),
+                 stdout = TRUE)
+  res <- jsonlite::fromJSON(paste(out, collapse = "\n"),
+                            simplifyVector = FALSE)$earlyRegionRequest
+  expect_identical(res$status, "ready")
+  expect_identical(lapply(res$replies, `[[`, "value"),
+                   list(list(requestId = 1L, region = "chr1:10-20")))
+})

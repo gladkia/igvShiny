@@ -1,3 +1,6 @@
+## igvShiny 1.11.3 - 2026-12-06
+* Add requestId to getGenomicRegion: fresh reply on currentGenomicRegionReply.<id> after pending searches
+
 ## igvShiny 1.11.2 - 2026-12-04
 * Fix currentGenomicRegion not firing when showGenomicRegion gets a comma-free chr:start-end region
 
