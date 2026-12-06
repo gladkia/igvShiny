@@ -274,4 +274,3 @@ test_that("a URL is a resource only on a 2xx HEAD response, not a final 3xx", {
   expect_error(GWASTrack("gwas", gwas, chrom.col = 1, pos.col = 2, pval.col = 3),
                "unreachable")
 })
-
