@@ -118,8 +118,9 @@ test_that("a vcf format without a type keeps the genotype colors", {
   expect_null(p$config$homvarColor)
 })
 
-# #208: back-to-back same-name replacements leave only the second track,
-# and a load still in flight does not hold up navigation
+# #208: back-to-back same-name replacements leave only the second track
+# (ready and pre-ready paths), a re-render drops the old render's waiting
+# steps, Shiny never gets a promise back, and navigation does not wait
 test_that("track loads and removals run in order per widget", {
   skip_if_not(nzchar(Sys.which("node")), "Node.js not available")
   binding <- system.file("htmlwidgets", "igvShiny.js", package = "igvShiny")
@@ -130,5 +131,8 @@ test_that("track loads and removals run in order per widget", {
   res <- jsonlite::fromJSON(paste(out, collapse = "\n"))$sameNameRace
   expect_identical(res$pendingBeforeFirst, 1L)
   expect_identical(res$tracks, "second")
+  expect_identical(res$replay, "q2")
+  expect_length(res$staleOnFresh, 0L)
+  expect_true(res$returnsUndefined)
   expect_identical(res$searched, "chr2:1-10")
 })

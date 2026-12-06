@@ -39,48 +39,72 @@ var igvPendingMessages = {};
 // igvR's shim replays buffered messages as soon as a handler registers.
 var igvRegionRequests = {};
 
-// Track loads and removals run one after another per widget (#208): each
-// load handler returns igv.js's loadTrack() promise, and the next load or
-// removeTracksByName waits for it to settle. Without this a same-name
-// replacement removes before the previous load added its track, and both
-// stay. Other messages (navigation) do not wait.
-// ponytail: a load that never settles holds the chain for igvTrackStepMs,
-// then the next step runs anyway.
-var igvTrackChains = {};
+// Track loads and removals run one after another per igv browser (#208):
+// each load handler returns igv.js's loadTrack() promise, and while one is
+// in flight the next load or removeTracksByName for that browser waits for
+// it to settle. Without this a same-name replacement removes before the
+// previous load added its track, and both stay.
+// - Shiny always gets undefined back: its dispatcher awaits a returned
+//   promise, which would hold every later message (navigation, other
+//   widgets) behind a slow load.
+// - The chain lives on the browser object, and a deferred step runs only
+//   if that browser is still the one mounted under the element id: a
+//   re-render or removal drops the rest of the old render's steps.
+// - A step that has not settled after igvTrackStepMs is reported, not
+//   released: releasing it would let the next removal run before the slow
+//   load adds its track.
 var igvTrackStepMs = 60000;
 
 function runTrackStep(elementID, name, fn) {
    if (!/^(load|removeTracksByName$)/.test(name)) {
       return fn();
    }
-   // settle(p): p, or the timeout, whichever comes first; never rejects
-   function settle(p) {
-      var timer;
-      var timeout = new Promise(function(resolve) {
-         timer = setTimeout(function() {
-            console.warn("igvShiny: " + name + " did not settle in " + igvTrackStepMs + " ms");
-            resolve();
-         }, igvTrackStepMs);
-      });
-      return Promise.race([p, timeout])
+   var container = document.getElementById(elementID);
+   var browser = container ? container.igvBrowser : undefined;
+   if (!browser) {
+      fn();
+      return undefined;
+   }
+   function mounted() {
+      var c = document.getElementById(elementID);
+      return !!c && c.igvBrowser === browser;
+   }
+   function start() {
+      if (!mounted()) {
+         igvshiny_log("igv browser replaced before " + name + " ran; dropped");
+         return undefined;
+      }
+      var result;
+      try {
+         result = fn();
+      } catch (e) {
+         console.error("igvShiny: " + name + " failed", e);
+         return undefined;
+      }
+      if (!result || typeof result.then !== "function") {
+         return undefined;
+      }
+      var timer = setTimeout(function() {
+         console.warn("igvShiny: " + name + " still pending after " + igvTrackStepMs + " ms");
+      }, igvTrackStepMs);
+      return Promise.resolve(result)
          .catch(function(e) { console.error("igvShiny: " + name + " failed", e); })
-         .finally(function() { clearTimeout(timer); });
+         .then(function() { clearTimeout(timer); });
    }
-   function track(p) {
-      var step = settle(p);
-      igvTrackChains[elementID] = step;
+   function setTail(step) {
+      browser.igvTrackTail = step;
       step.then(function() {
-         if (igvTrackChains[elementID] === step) delete igvTrackChains[elementID];
+         if (browser.igvTrackTail === step) browser.igvTrackTail = null;
       });
-      return step;
    }
-   var prev = igvTrackChains[elementID];
-   if (!prev) {
-      // nothing in flight: run now, as before, and chain only a pending load
-      var result = fn();
-      return (result && typeof result.then === "function") ? track(result) : result;
+   var tail = browser.igvTrackTail;
+   if (tail) {
+      setTail(tail.then(start));
+   } else {
+      var pending = start();   // idle: run now, as before
+      if (pending) setTail(pending);
    }
-   return track(prev.then(fn));
+   return undefined;
 }
 
 function addBrowserMessageHandler(name, handler) {
