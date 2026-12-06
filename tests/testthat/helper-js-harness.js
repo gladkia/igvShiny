@@ -452,8 +452,29 @@ function runHarness(jsPath, scenario) {
          b.search = (r) => { searched = r; return Promise.resolve(); };
          handlers.showGenomicRegion({ elementID: 'igv1', region: 'chr2:1-10' });
          await tick();
+         const searchedWhileHeld = searched;
          release();
          await tick(); await tick();
+
+         // the timeout warns but does not release the queue
+         igvTrackStepMs = 1;
+         let releaseSlow;
+         const order = [];
+         b.loadTrack = (c) => {
+            order.push('load:' + c.url);
+            return c.url === 'slow' ? new Promise((res) => { releaseSlow = res; }) : Promise.resolve();
+         };
+         b.removeTrack = () => { order.push('remove'); };
+         b.trackViews = [{ track: { name: 'x', url: 'slow0' } }];
+         handlers.loadTrackConfig({ elementID: 'igv1', name: 'x', url: 'slow' });
+         handlers.removeTracksByName({ elementID: 'igv1', trackNames: 'x' });
+         handlers.loadTrackConfig({ elementID: 'igv1', name: 'x', url: 'after' });
+         await new Promise((r) => setTimeout(r, 20));
+         const afterTimeout = order.slice();
+         releaseSlow();
+         for (let i = 0; i < 6; i++) await tick();
+         const afterRelease = order.slice();
+         igvTrackStepMs = 60000;
 
          // pre-ready replay: both replacements queued before the browser exists
          pend.length = 0;
@@ -487,6 +508,9 @@ function runHarness(jsPath, scenario) {
          w.renderValue(opts('fresh'));
          pend[0].res(fresh);
          await tick();
+         // the fresh browser does not wait for the old render's queue
+         handlers.loadTrackConfig({ elementID: 'igv1', name: 'y', url: 'freshNow' });
+         const freshImmediate = freshCalls.slice();
          await drain(settle);
          results.sameNameRace = {
             pendingBeforeFirst: pendingBeforeFirst,
@@ -494,7 +518,10 @@ function runHarness(jsPath, scenario) {
             replay: replay,
             staleOnFresh: freshCalls,
             returnsUndefined: returns.every((x) => x === undefined) && held === undefined,
-            searched: searched
+            searched: searchedWhileHeld,
+            afterTimeout: afterTimeout,
+            afterRelease: afterRelease,
+            freshImmediate: freshImmediate
          };
       }
 
