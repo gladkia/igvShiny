@@ -34,6 +34,10 @@ function debounce(func, wait, immediate) {
 // browser and drop the track silently (#185). Queue it per container and
 // replay it, in order, once the browser exists.
 var igvPendingMessages = {};
+// getGenomicRegion requests with a requestId, per element id (see
+// replyGenomicRegion). Declared here, before any handler is registered:
+// igvR's shim replays buffered messages as soon as a handler registers.
+var igvRegionRequests = {};
 
 function addBrowserMessageHandler(name, handler) {
    Shiny.addCustomMessageHandler(name, function(message) {
@@ -703,7 +707,6 @@ Shiny.addCustomMessageHandler("getGenomicRegion",
 // the view itself, on their own input currentGenomicRegionReply.<id> with the
 // id echoed, by whoever first sees the mounted browser with no search pending:
 // this handler, a settled search, or a new browser becoming ready.
-var igvRegionRequests = {};
 
 function replyGenomicRegion(message)
 {
@@ -724,12 +727,15 @@ function serveRegionRequests(elementID)
       ? container.igvSearch : null;
    Promise.resolve(search ? search.done : undefined).then(function() {
       var now = document.getElementById(elementID);
-      // re-rendered, replaced, or a newer search issued meanwhile: a later
-      // call (browser ready, or that search's own wait) answers instead
-      if (!now || now.igvBrowser !== browser) return;
-      var latest = (now.igvSearch && now.igvSearch.browser === browser)
+      // re-rendered, replaced, or a newer search issued meanwhile: serve
+      // again for what is mounted now (it may already be ready and idle);
+      // no browser yet: the ready hook serves. Whoever answers takes the
+      // whole queue, so no request is answered twice.
+      var latest = (now && now.igvSearch && now.igvSearch.browser === browser)
          ? now.igvSearch : null;
-      if (latest !== search) return;
+      if (!now || now.igvBrowser !== browser || latest !== search) {
+         return serveRegionRequests(elementID);
+      }
       var pending = igvRegionRequests[elementID] || [];
       delete igvRegionRequests[elementID];
       if (!pending.length) return;

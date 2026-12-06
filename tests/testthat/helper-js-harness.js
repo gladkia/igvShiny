@@ -69,7 +69,13 @@ function runHarness(jsPath, scenario) {
       }
    };
    global.Shiny = {
-      addCustomMessageHandler: (n, f) => { handlers[n] = f; },
+      addCustomMessageHandler: (n, f) => {
+         handlers[n] = f;
+         // igvR's shim replays messages buffered before registration at once
+         if (scenario === 'early-region-request' && n === 'getGenomicRegion') {
+            f({ elementID: 'igv1', requestId: 1 });
+         }
+      },
       setInputValue: (k, v) => { inputs.push({ key: k, value: v }); }
    };
    global.HTMLWidgets = {
@@ -414,6 +420,22 @@ function runHarness(jsPath, scenario) {
          results.trackConfig = configs.slice();
       }
 
+      if (scenario === 'early-region-request') {
+         // a request replayed during handler registration (before the
+         // widget script has finished loading) is answered, not fatal
+         pend.length = 0;
+         inputs.length = 0;
+         const b = mkBrowser('hg38');
+         b.referenceFrameList = [{ chr: 'chr1', start: 9, end: 20 }];
+         w.renderValue(opts('hg38'));
+         pend[0].res(b);
+         await tick(); await tick(); await tick();
+         results.earlyRegionRequest = {
+            status: el.igvStatus,
+            replies: inputs.filter((i) => i.key.startsWith('currentGenomicRegionReply'))
+         };
+      }
+
       if (scenario === 'region-request') {
          // Only on request: getGenomicRegion with a requestId (igvR) answers
          // after pending searches, from the view itself, on its own input
@@ -506,8 +528,11 @@ function runHarness(jsPath, scenario) {
          const prevLookup = global.document.getElementById;
          global.document.getElementById = (id) => (id === 'igv1' ? replacement : prevLookup(id));
          settle[settle.length - 1].res();
-         await tick(); await tick();
-         const detached = replies().length;
+         await tick(); await tick(); await tick();
+         // the mounted replacement is ready and idle: it answers request 6
+         // without waiting for another request
+         const detached = replies().slice();
+         inputs.length = 0;
          handlers.getGenomicRegion({ elementID: 'igv1', requestId: 7 });
          await tick(); await tick();
          const sixth = replies();

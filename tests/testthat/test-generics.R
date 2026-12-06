@@ -122,12 +122,27 @@ test_that("getGenomicRegion with a requestId answers once, fresh, on its own inp
   expect_length(res$fifth, 1L)
   expect_identical(res$fifth[[1]]$value,
                    list(requestId = 5L, region = "chr8:1-80"))
-  # element replaced: never the detached browser's locus; the mounted
-  # browser answers the waiting request and the next one
-  expect_identical(res$detached, 0L)
+  # element replaced by one whose browser is already ready and idle: the
+  # waiting request is answered by it at once, never by the detached one
+  expect_identical(lapply(res$detached, `[[`, "value"),
+                   list(list(requestId = 6L, region = "chr9:1-90")))
   expect_identical(lapply(res$sixth, `[[`, "value"),
-                   list(list(requestId = 6L, region = "chr9:1-90"),
-                        list(requestId = 7L, region = "chr9:1-90")))
+                   list(list(requestId = 7L, region = "chr9:1-90")))
   # without a requestId: the cached value on currentGenomicRegion.<id>
   expect_identical(res$legacy[[1]]$key, "currentGenomicRegion.igv1")
+})
+
+test_that("a getGenomicRegion request replayed at handler registration is answered", {
+  skip_if_not(nzchar(Sys.which("node")), "Node.js not available")
+  binding <- system.file("htmlwidgets", "igvShiny.js", package = "igvShiny")
+  harness <- test_path("helper-js-harness.js")
+  out <- system2(Sys.which("node"),
+                 args = c(shQuote(harness), shQuote(binding),
+                          "early-region-request"),
+                 stdout = TRUE)
+  res <- jsonlite::fromJSON(paste(out, collapse = "\n"),
+                            simplifyVector = FALSE)$earlyRegionRequest
+  expect_identical(res$status, "ready")
+  expect_identical(lapply(res$replies, `[[`, "value"),
+                   list(list(requestId = 1L, region = "chr1:10-20")))
 })
