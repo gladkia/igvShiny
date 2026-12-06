@@ -243,23 +243,35 @@ test_that("Parsing SARS genome with GFF3 from local files works", {
 })
 
 test_that("a URL is a resource only on a 2xx HEAD response, not a final 3xx", {
-  fake_head <- function(status) {
+  urls <- c(fasta = "https://example.org/g.fa",
+            fastaIndex = "https://example.org/g.fa.fai",
+            genomeAnnotation = "https://example.org/g.gff3")
+  # HEAD answers `status` for `bad`, 200 for every other url
+  fake_head <- function(bad = "", status = 300L) {
     function(url, ...) {
-      structure(list(url = url, status_code = status), class = "response")
+      code <- if (url %in% bad) status else 200L
+      structure(list(url = url, status_code = code), class = "response")
     }
   }
   spec <- function() {
     parseAndValidateGenomeSpec(
       genomeName = "remote", initialLocus = "all", stockGenome = FALSE,
-      dataMode = "http", fasta = "https://example.org/g.fa",
-      fastaIndex = "https://example.org/g.fa.fai")
+      dataMode = "http", fasta = urls[["fasta"]],
+      fastaIndex = urls[["fastaIndex"]],
+      genomeAnnotation = urls[["genomeAnnotation"]])
   }
-  local_mocked_bindings(HEAD = fake_head(200L), .package = "httr")
+  local_mocked_bindings(HEAD = fake_head(), .package = "httr")
   expect_true(spec()$validated)
-  local_mocked_bindings(HEAD = fake_head(300L), .package = "httr")
+  # each resource is checked on its own: a 3xx on any one of them fails
+  for (u in urls) {
+    local_mocked_bindings(HEAD = fake_head(u), .package = "httr")
+    expect_error(spec(), info = u)
+  }
+  local_mocked_bindings(HEAD = fake_head(urls[["fasta"]], 404L), .package = "httr")
   expect_error(spec())
-  expect_error(GWASTrack("gwas", "https://example.org/x.gwas",
-                         chrom.col = 1, pos.col = 2, pval.col = 3), "unreachable")
-  local_mocked_bindings(HEAD = fake_head(404L), .package = "httr")
-  expect_error(spec())
+  gwas <- "https://example.org/x.gwas"
+  local_mocked_bindings(HEAD = fake_head(gwas), .package = "httr")
+  expect_error(GWASTrack("gwas", gwas, chrom.col = 1, pos.col = 2, pval.col = 3),
+               "unreachable")
 })
+
