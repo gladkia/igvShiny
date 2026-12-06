@@ -10,6 +10,7 @@ function runHarness(jsPath, scenario) {
    const removed = [];
    const loaded = [];
    const configs = [];
+   const warnings = [];
    let factory;
    let pend = [];
 
@@ -56,7 +57,7 @@ function runHarness(jsPath, scenario) {
    global.window = global;
    global.console = Object.assign({}, console, {
       log: () => {},
-      warn: () => {},
+      warn: (...args) => { warnings.push(args.map(String).join(' ')); },
       error: () => {}
    });
    global.$ = () => ({ children: () => ({ remove() {} }) });
@@ -677,6 +678,139 @@ function runHarness(jsPath, scenario) {
             detached: detached,
             sixth: sixth,
             legacy: inputs.slice()
+         };
+      }
+
+      if (scenario === 'm2-methods') {
+         // Only on request: the six M2 stage 5 handlers. getTrackNames and
+         // setTrackHeight must not overtake a pending load (the #209 queue),
+         // replies echo the requestId on their own input, an unknown track
+         // name warns instead of throwing, and no handler hands Shiny a
+         // promise.
+         const mkFull = (g, settle) => {
+            const b = mkBrowser(g);
+            b.loadTrack = (c) => new Promise((res) => settle.push(() => {
+               const track = {
+                  name: c.name, url: c.url, height: c.height,
+                  autoHeight: true
+               };
+               const tv = {
+                  track,
+                  setTrackHeight: (h, force) => {
+                     if (!force && track.minHeight) {
+                        h = Math.max(track.minHeight, h);
+                     }
+                     track.height = h;
+                  },
+                  checkContentHeight: () => {
+                     if (track.autoHeight) track.height = 11;
+                  },
+                  repaintViews: () => {}
+               };
+               track.trackView = tv;
+               b.trackViews.push(tv);
+               res(track);
+            }));
+            b.findTracks = (prop, value) => b.trackViews
+               .filter((tv) => tv.track[prop] === value)
+               .map((tv) => tv.track);
+            b.zoomCalls = [];
+            b.zoomIn = () => { b.zoomCalls.push('in'); };
+            b.zoomOut = () => { b.zoomCalls.push('out'); };
+            b.labelStates = [];
+            b.setTrackLabelVisibility = (s) => { b.labelStates.push(s); };
+            b.svgString = '<svg xmlns="http://www.w3.org/2000/svg"></svg>';
+            b.toSVG = () => b.svgString;
+            return b;
+         };
+         const drain = async (settle) => {
+            for (let i = 0; i < 20; i++) {
+               await tick();
+               if (settle.length) settle.shift()();
+            }
+         };
+
+         // before the browser exists: queued through the pending-message
+         // queue, answered once the browser is ready
+         pend.length = 0;
+         inputs.length = 0;
+         warnings.length = 0;
+         const settle = [];
+         const b = mkFull('hg38', settle);
+         w.renderValue(opts('hg38'));
+         const returns = [];
+         returns.push(handlers.getTrackNames({ elementID: 'igv1', requestId: 'names0' }));
+         returns.push(handlers.saveToSVG({ elementID: 'igv1', requestId: 90 }));
+         const beforeReady = inputs.filter((i) => !['igvReady'].includes(i.key)).length;
+         pend[0].res(b);
+         await tick(); await tick();
+         const earlyReplies = inputs.filter((i) =>
+            i.key.startsWith('trackNamesReply') || i.key.startsWith('svgReply'));
+         inputs.length = 0;
+
+         // a request right after a load waits for that load
+         returns.push(handlers.loadTrackConfig({ elementID: 'igv1', name: 'genes', url: 'g' }));
+         returns.push(handlers.getTrackNames({ elementID: 'igv1', requestId: 1 }));
+         returns.push(handlers.setTrackHeight({ elementID: 'igv1', trackName: 'genes', newHeight: 150 }));
+         returns.push(handlers.saveToSVG({ elementID: 'igv1', requestId: 2 }));
+         await tick(); await tick();
+         const duringLoad = inputs.slice();
+         await drain(settle);
+         await tick();
+         const afterLoad = inputs.slice();
+         const heightsAfterLoad = b.trackViews.map((tv) => tv.track.height);
+         inputs.length = 0;
+
+         // unknown name: console warning, no throw, nothing changes
+         let unknownThrew = false;
+         try {
+            returns.push(handlers.setTrackHeight({ elementID: 'igv1', trackName: 'nope', newHeight: 50 }));
+         } catch (e) { unknownThrew = true; }
+         await tick(); await tick();
+         const unknownWarnings = warnings.filter((m) => m.includes('nope'));
+         const heightsAfterUnknown = b.trackViews.map((tv) => tv.track.height);
+
+         // the NULL-requestId event form, zoom, labels
+         returns.push(handlers.getTrackNames({ elementID: 'igv1' }));
+         returns.push(handlers.saveToSVG({ elementID: 'igv1' }));
+         returns.push(handlers.zoomIn({ elementID: 'igv1' }));
+         returns.push(handlers.zoomOut({ elementID: 'igv1' }));
+         returns.push(handlers.showTrackLabels({ elementID: 'igv1', newState: false }));
+         returns.push(handlers.showTrackLabels({ elementID: 'igv1', newState: true }));
+         await tick(); await tick();
+         const eventForm = inputs.slice();
+
+         // module namespace: both the plain and the scoped input are set
+         inputs.length = 0;
+         el.moduleNS = 'mod-';
+         handlers.getTrackNames({ elementID: 'igv1', requestId: 7 });
+         await tick(); await tick();
+         const moduleReplies = inputs.slice();
+         el.moduleNS = '';
+
+         // a toSVG failure is answered (svg null), never left unanswered
+         inputs.length = 0;
+         b.toSVG = () => { throw new Error('render boom'); };
+         returns.push(handlers.saveToSVG({ elementID: 'igv1', requestId: 3 }));
+         await tick(); await tick();
+         const failedSvg = inputs.slice();
+
+         results.m2Methods = {
+            beforeReady: beforeReady,
+            earlyReplies: earlyReplies,
+            duringLoad: duringLoad,
+            afterLoad: afterLoad,
+            heightsAfterLoad: heightsAfterLoad,
+            unknownThrew: unknownThrew,
+            unknownWarnings: unknownWarnings,
+            heightsAfterUnknown: heightsAfterUnknown,
+            eventForm: eventForm,
+            moduleReplies: moduleReplies,
+            failedSvg: failedSvg,
+            zoomCalls: b.zoomCalls,
+            labelStates: b.labelStates,
+            doShowTrackLabels: b.doShowTrackLabels,
+            returnsUndefined: returns.every((x) => x === undefined)
          };
       }
 
