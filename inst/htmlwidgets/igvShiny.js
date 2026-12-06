@@ -37,11 +37,6 @@ var igvPendingMessages = {};
 
 function addBrowserMessageHandler(name, handler) {
    Shiny.addCustomMessageHandler(name, function(message) {
-      return runWhenBrowserReady(name, message, handler);
-   });
-}
-
-function runWhenBrowserReady(name, message, handler) {
       var container = document.getElementById(message.elementID);
       if (container && container.igvBrowser) {
          return handler(message);
@@ -61,6 +56,7 @@ function runWhenBrowserReady(name, message, handler) {
          run: function() { handler(message); }
       });
       igvPendingMessages[message.elementID] = queue;
+   });
 }
 
 function flushPendingMessages(elementID) {
@@ -292,6 +288,7 @@ HTMLWidgets.widget({
                 Shiny.setInputValue("igvReady", htmlContainerID, {priority: "event"});
                 Shiny.setInputValue(moduleNamespace(options.moduleNS, "igvReady"), htmlContainerID, {priority: "event"});
                 flushPendingMessages(htmlContainerID);
+                serveRegionRequests(htmlContainerID);
                 }) // then: promise fulfilled
              .catch(function (error) {
                 // If a newer renderValue was initiated while this browser was loading,
@@ -673,6 +670,7 @@ addBrowserMessageHandler("showGenomicRegion",
         var previous = (container.igvSearch && container.igvSearch.browser === igvBrowser)
            ? container.igvSearch.done : undefined;
         container.igvSearch = {browser: igvBrowser, done: Promise.all([previous, search])};
+        serveRegionRequests(elementID);
         });
 
 //------------------------------------------------------------------------------------------------------------------------
@@ -700,28 +698,49 @@ Shiny.addCustomMessageHandler("getGenomicRegion",
 // getGenomicRegion with a requestId: a caller that blocks on the answer (igvR)
 // cannot tell a reply from a locuschange event or a late reply to an earlier
 // request on currentGenomicRegion.<id>, and the cached chromLocString lags the
-// view by the locuschange debounce. This reply waits for the searches already
-// issued, reads the view itself, and echoes the id on its own input,
-// currentGenomicRegionReply.<id>. Queued until the browser exists.
+// view by the locuschange debounce. Such requests wait in a list per element
+// id, which outlives re-renders and element replacement, and are answered from
+// the view itself, on their own input currentGenomicRegionReply.<id> with the
+// id echoed, by whoever first sees the mounted browser with no search pending:
+// this handler, a settled search, or a new browser becoming ready.
+var igvRegionRequests = {};
+
 function replyGenomicRegion(message)
 {
-   runWhenBrowserReady("getGenomicRegion", message, function(message) {
-      var container = document.getElementById(message.elementID);
-      var browser = container.igvBrowser;
-      var pending = (container.igvSearch && container.igvSearch.browser === browser)
-         ? container.igvSearch.done : undefined;
-      Promise.resolve(pending).then(function() {
-         // re-rendered while waiting: ask the current browser (or queue for it)
-         if (container.igvBrowser !== browser) {
-            return replyGenomicRegion(message);
-         }
-         var frames = browser.referenceFrameList;
-         var region = (frames && frames.length > 0)
-            ? chromLocStringFromFrame(frames[0])
-            : container.chromLocString;
+   var queue = igvRegionRequests[message.elementID] || [];
+   queue.push(message);
+   igvRegionRequests[message.elementID] = queue;
+   serveRegionRequests(message.elementID);
+}
+
+function serveRegionRequests(elementID)
+{
+   var container = document.getElementById(elementID);
+   var browser = container ? container.igvBrowser : null;
+   if (!browser || !(igvRegionRequests[elementID] || []).length) {
+      return;   // served when a browser for this element becomes ready
+   }
+   var search = (container.igvSearch && container.igvSearch.browser === browser)
+      ? container.igvSearch : null;
+   Promise.resolve(search ? search.done : undefined).then(function() {
+      var now = document.getElementById(elementID);
+      // re-rendered, replaced, or a newer search issued meanwhile: a later
+      // call (browser ready, or that search's own wait) answers instead
+      if (!now || now.igvBrowser !== browser) return;
+      var latest = (now.igvSearch && now.igvSearch.browser === browser)
+         ? now.igvSearch : null;
+      if (latest !== search) return;
+      var pending = igvRegionRequests[elementID] || [];
+      delete igvRegionRequests[elementID];
+      if (!pending.length) return;
+      var frames = browser.referenceFrameList;
+      var region = (frames && frames.length > 0)
+         ? chromLocStringFromFrame(frames[0])
+         : now.chromLocString;
+      var names = currentGenomicRegionEventNames(elementID,
+                                                 "currentGenomicRegionReply.");
+      pending.forEach(function(message) {
          var reply = {requestId: message.requestId, region: region};
-         var names = currentGenomicRegionEventNames(message.elementID,
-                                                    "currentGenomicRegionReply.");
          Shiny.setInputValue(names.plain, reply, {priority: "event"});
          if(names.scoped != names.plain){
             Shiny.setInputValue(names.scoped, reply, {priority: "event"});

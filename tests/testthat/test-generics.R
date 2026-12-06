@@ -110,12 +110,24 @@ test_that("getGenomicRegion with a requestId answers once, fresh, on its own inp
   expect_length(res$third, 1L)
   expect_identical(res$third[[1]]$value,
                    list(requestId = 3L, region = "chr3:1-100"))
-  # re-rendered while waiting: no reply from the old browser, one from the
-  # new browser once it exists
+  # re-rendered while waiting: no reply from the old browser; the new one
+  # answers as soon as it is ready, even with the old search still pending,
+  # and the late old search adds no second reply
   expect_identical(res$duringRerender, 0L)
   expect_length(res$fourth, 1L)
   expect_identical(res$fourth[[1]]$value,
                    list(requestId = 4L, region = "chr7:1-50"))
+  expect_identical(res$fourthAfterOld, 1L)
+  # two re-renders in a row: answered by the browser that finally comes up
+  expect_length(res$fifth, 1L)
+  expect_identical(res$fifth[[1]]$value,
+                   list(requestId = 5L, region = "chr8:1-80"))
+  # element replaced: never the detached browser's locus; the mounted
+  # browser answers the waiting request and the next one
+  expect_identical(res$detached, 0L)
+  expect_identical(lapply(res$sixth, `[[`, "value"),
+                   list(list(requestId = 6L, region = "chr9:1-90"),
+                        list(requestId = 7L, region = "chr9:1-90")))
   # without a requestId: the cached value on currentGenomicRegion.<id>
   expect_identical(res$legacy[[1]]$key, "currentGenomicRegion.igv1")
 })

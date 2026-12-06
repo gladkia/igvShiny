@@ -461,19 +461,57 @@ function runHarness(jsPath, scenario) {
          await tick(); await tick();
          const third = inputs.slice();
          inputs.length = 0;
-         // re-rendered while a request waits on the old browser's search:
-         // answered from the new browser once it exists, never from the old
+         const replies = () => inputs.filter((i) => i.key.startsWith('currentGenomicRegionReply'));
+         // re-rendered while a request waits on the old browser's search: the
+         // new browser answers as soon as it is ready, old search still pending
          handlers.showGenomicRegion({ elementID: 'igv1', region: 'chr4:1-100' });
          handlers.getGenomicRegion({ elementID: 'igv1', requestId: 4 });
+         pend.length = 0;
          w.renderValue(opts('mm10'));
-         settle[2].res();
          await tick(); await tick();
-         const duringRerender = inputs.filter((i) => i.key.startsWith('currentGenomicRegionReply')).length;
+         const duringRerender = replies().length;
          const fresh = mkBrowser('mm10');
          fresh.referenceFrameList = [{ chr: 'chr7', start: 0, end: 50 }];
-         pend[1].res(fresh);
+         pend[0].res(fresh);
          await tick(); await tick(); await tick();
-         const fourth = inputs.filter((i) => i.key.startsWith('currentGenomicRegionReply'));
+         const fourth = replies();
+         settle[2].res();               // the old search lands late: no second reply
+         await tick(); await tick();
+         const fourthAfterOld = replies().length;
+         inputs.length = 0;
+         // two re-renders in a row: a request waiting through both is answered
+         // by the browser that finally comes up
+         fresh.search = (region) => new Promise((res) => settle.push({ region, res }));
+         handlers.showGenomicRegion({ elementID: 'igv1', region: 'chr5:1-100' });
+         handlers.getGenomicRegion({ elementID: 'igv1', requestId: 5 });
+         pend.length = 0;
+         w.renderValue(opts('b'));
+         settle[settle.length - 1].res();
+         await tick(); await tick();
+         w.renderValue(opts('c'));
+         const third2 = mkBrowser('c');
+         third2.referenceFrameList = [{ chr: 'chr8', start: 0, end: 80 }];
+         pend[1].res(third2);
+         await tick(); await tick(); await tick();
+         const fifth = replies();
+         inputs.length = 0;
+         // the element replaced by another with the same id: a request waiting
+         // on the detached element's search never reports the detached browser
+         third2.search = (region) => new Promise((res) => settle.push({ region, res }));
+         handlers.showGenomicRegion({ elementID: 'igv1', region: 'chr6:1-100' });
+         handlers.getGenomicRegion({ elementID: 'igv1', requestId: 6 });
+         const replacement = makeElement('igv1');
+         replacement.igvBrowser = mkBrowser('replacement');
+         replacement.igvBrowser.referenceFrameList = [{ chr: 'chr9', start: 0, end: 90 }];
+         const prevLookup = global.document.getElementById;
+         global.document.getElementById = (id) => (id === 'igv1' ? replacement : prevLookup(id));
+         settle[settle.length - 1].res();
+         await tick(); await tick();
+         const detached = replies().length;
+         handlers.getGenomicRegion({ elementID: 'igv1', requestId: 7 });
+         await tick(); await tick();
+         const sixth = replies();
+         global.document.getElementById = prevLookup;
          inputs.length = 0;
          // without a requestId: the cached value on the old input, as before
          handlers.getGenomicRegion({ elementID: 'igv1' });
@@ -486,6 +524,10 @@ function runHarness(jsPath, scenario) {
             third: third,
             duringRerender: duringRerender,
             fourth: fourth,
+            fourthAfterOld: fourthAfterOld,
+            fifth: fifth,
+            detached: detached,
+            sixth: sixth,
             legacy: inputs.slice()
          };
       }
