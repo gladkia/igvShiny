@@ -1,3 +1,8 @@
+## igvShiny 1.11.5 - 2026-12-06
+* Add getTrackNames and saveToSVG with requestId replies on trackNamesReply.<id> and svgReply.<id>
+* Add zoomIn, zoomOut, setTrackHeight and showTrackLabels as S4 generics on session, with JS handlers
+* Ensure track reads and height changes wait for pending loads in the per-browser track queue
+
 ## igvShiny 1.11.4 - 2026-12-06
 * Fix duplicate tracks after back-to-back same-name loads: track loads and removals run in order per widget (#208)
 

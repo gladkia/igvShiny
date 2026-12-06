@@ -581,6 +581,296 @@ setMethod("removeTracksByName", "ANY", function(session, id, trackNames) {
 }) # removeTracksByName
 
 #-------------------------------------------------------------------------------
+# Reply inputs for the two requesting functions below (getTrackNames,
+# saveToSVG). With a requestId the reply goes to <prefix>Reply.<id> with the
+# id echoed, so a blocking caller (igvR) can tell its answer from a late one,
+# exactly as currentGenomicRegionReply.<id> does for getGenomicRegion (#207).
+# With requestId NULL the reply is an event on <prefix>.<id>: a shiny app can
+# observeEvent() it, and there is no id to echo.
+
+#' Validate the optional requestId of a requesting sender
+#'
+#' @description The requestId travels to the browser and back inside a Shiny
+#' input, so it must be a single non-NA string or number; NULL means "no
+#' request id", the event form of the reply.
+#'
+#' @param requestId NULL, or a single non-NA character string or number
+#'
+#' @return requestId, unchanged
+#'
+#' @keywords internal
+.assertRequestId <- function(requestId) {
+  if (!is.null(requestId)) {
+    checkmate::assert(
+      checkmate::check_string(requestId),
+      checkmate::check_number(requestId, na.ok = FALSE, finite = TRUE),
+      .var.name = "requestId"
+    )
+  }
+  invisible(requestId)
+} # .assertRequestId
+
+#-------------------------------------------------------------------------------
+#' list the names of the tracks a browser displays
+#'
+#' @description Ask the browser for its track names, in display order
+#' (top to bottom). Only named tracks are listed: the ideogram and the ruler,
+#' which have no name, are left out. igv.js has no getTrackNames;
+#' the list is built from the browser's track views. The request runs after
+#' pending track loads and removals, so getTrackNames right after loadTrack
+#' lists the new track.
+#'
+#' @rdname getTrackNames
+#' @aliases getTrackNames
+#'
+#' @param session an environment or list, provided and managed by shiny
+#' @param id character string, the html element id of this widget instance
+#' @param requestId NULL (default), or a single non-NA string or number
+#' identifying the request
+#'
+#' @details An S4 generic dispatching on \code{session}; the default method
+#' (signature \code{"ANY"}) sends the message through a shiny session, so
+#' packages building on igvShiny can add methods for their own classes.
+#'
+#' The answer arrives as a Shiny input. With a \code{requestId}, the reply is
+#' \code{list(requestId = <the id>, trackNames = <character vector>)} on
+#' \code{input$trackNamesReply.<id>} (module-scoped name also set), so a
+#' blocking caller can match the reply to its request. With \code{requestId}
+#' NULL, the reply is the character vector of names on
+#' \code{input$trackNames.<id>}, an event an app can \code{observeEvent()} -
+#' there is no id to echo.
+#'
+#' @return nothing; the names arrive on the reply input
+#'
+#' @examples
+#' if (interactive()) {
+#'   # inside a shiny server function, with an igvShiny output "igvShiny_0":
+#'   # getTrackNames(session, "igvShiny_0")
+#'   # observeEvent(input[["trackNames.igvShiny_0"]], {
+#'   #   print(input[["trackNames.igvShiny_0"]])
+#'   # })
+#' }
+#'
+#' @keywords igvShiny
+#' @export
+setGeneric("getTrackNames", signature = "session",
+           function(session, id, requestId = NULL) {
+             standardGeneric("getTrackNames")
+           })
+
+#' @rdname getTrackNames
+#' @export
+setMethod("getTrackNames", "ANY", function(session, id, requestId = NULL) {
+  checkmate::assert_string(id)
+  .assertRequestId(requestId)
+  message <- list(elementID = id)
+  if (!is.null(requestId)) {
+    message$requestId <- requestId
+  }
+  session$sendCustomMessage("getTrackNames", message)
+}) # getTrackNames
+
+#-------------------------------------------------------------------------------
+#' zoom the browser in or out
+#'
+#' @description Calls igv.js \code{browser.zoomIn()} /
+#' \code{browser.zoomOut()} on the current view, which act on every reference
+#' frame of a multi-locus view. How far one step zooms, and where zooming
+#' stops (the smallest and largest window), is igv.js behaviour, not
+#' checked here.
+#'
+#' @rdname zoomIn
+#' @aliases zoomIn zoomOut
+#'
+#' @param session an environment or list, provided and managed by shiny
+#' @param id character string, the html element id of this widget instance
+#'
+#' @details S4 generics dispatching on \code{session}; the default methods
+#' (signature \code{"ANY"}) send the message through a shiny session.
+#'
+#' @return nothing
+#'
+#' @examples
+#' if (interactive()) {
+#'   # inside a shiny server function, with an igvShiny output "igvShiny_0":
+#'   # zoomIn(session, "igvShiny_0")
+#'   # zoomOut(session, "igvShiny_0")
+#' }
+#'
+#' @keywords igvShiny
+#' @export
+setGeneric("zoomIn", signature = "session",
+           function(session, id) {
+             standardGeneric("zoomIn")
+           })
+
+#' @rdname zoomIn
+#' @export
+setMethod("zoomIn", "ANY", function(session, id) {
+  checkmate::assert_string(id)
+  session$sendCustomMessage("zoomIn", list(elementID = id))
+}) # zoomIn
+
+#' @rdname zoomIn
+#' @export
+setGeneric("zoomOut", signature = "session",
+           function(session, id) {
+             standardGeneric("zoomOut")
+           })
+
+#' @rdname zoomIn
+#' @export
+setMethod("zoomOut", "ANY", function(session, id) {
+  checkmate::assert_string(id)
+  session$sendCustomMessage("zoomOut", list(elementID = id))
+}) # zoomOut
+
+#-------------------------------------------------------------------------------
+#' set the height of the named track(s)
+#'
+#' @description Set the height, in pixels, of every track the browser
+#' displays under \code{trackName}. The change runs after pending track loads
+#' and removals, so a height set right after loadTrack applies to the new
+#' track. An unknown name is a no-op with a console warning in the browser,
+#' not an error.
+#'
+#' @rdname setTrackHeight
+#' @aliases setTrackHeight
+#'
+#' @param session an environment or list, provided and managed by shiny
+#' @param id character string, the html element id of this widget instance
+#' @param trackName character string, the display name of the track(s)
+#' @param newHeight numeric, a positive finite number of pixels
+#'
+#' @details An S4 generic dispatching on \code{session}; the default method
+#' (signature \code{"ANY"}) sends the message through a shiny session.
+#'
+#' @return nothing
+#'
+#' @examples
+#' if (interactive()) {
+#'   # inside a shiny server function, with an igvShiny output "igvShiny_0":
+#'   # setTrackHeight(session, "igvShiny_0", "my track", 150)
+#' }
+#'
+#' @keywords igvShiny
+#' @export
+setGeneric("setTrackHeight", signature = "session",
+           function(session, id, trackName, newHeight) {
+             standardGeneric("setTrackHeight")
+           })
+
+#' @rdname setTrackHeight
+#' @export
+setMethod("setTrackHeight", "ANY",
+          function(session, id, trackName, newHeight) {
+  checkmate::assert_string(id)
+  checkmate::assert_string(trackName, min.chars = 1L)
+  checkmate::assert_number(newHeight, lower = .Machine$double.eps,
+                           finite = TRUE)
+  message <- list(elementID = id, trackName = trackName,
+                  newHeight = newHeight)
+  session$sendCustomMessage("setTrackHeight", message)
+}) # setTrackHeight
+
+#-------------------------------------------------------------------------------
+#' show or hide the track name labels
+#'
+#' @description Show (\code{newState} TRUE) or hide (FALSE) the name label
+#' igv.js draws in the top left corner of every track viewport
+#' (\code{browser.setTrackLabelVisibility()}).
+#'
+#' @rdname showTrackLabels
+#' @aliases showTrackLabels
+#'
+#' @param session an environment or list, provided and managed by shiny
+#' @param id character string, the html element id of this widget instance
+#' @param newState logical(1), TRUE to show the labels, FALSE to hide them
+#'
+#' @details An S4 generic dispatching on \code{session}; the default method
+#' (signature \code{"ANY"}) sends the message through a shiny session.
+#'
+#' @return nothing
+#'
+#' @examples
+#' if (interactive()) {
+#'   # inside a shiny server function, with an igvShiny output "igvShiny_0":
+#'   # showTrackLabels(session, "igvShiny_0", FALSE)
+#' }
+#'
+#' @keywords igvShiny
+#' @export
+setGeneric("showTrackLabels", signature = "session",
+           function(session, id, newState) {
+             standardGeneric("showTrackLabels")
+           })
+
+#' @rdname showTrackLabels
+#' @export
+setMethod("showTrackLabels", "ANY", function(session, id, newState) {
+  checkmate::assert_string(id)
+  checkmate::assert_flag(newState)
+  session$sendCustomMessage("showTrackLabels",
+                            list(elementID = id, newState = newState))
+}) # showTrackLabels
+
+#-------------------------------------------------------------------------------
+#' export the current browser view as an SVG string
+#'
+#' @description Ask the browser to render its current view with
+#' \code{browser.toSVG()} and send the SVG back as a string. Nothing is
+#' written to disk on the R side; saving the string to a file is the caller's
+#' job.
+#'
+#' @rdname saveToSVG
+#' @aliases saveToSVG
+#'
+#' @param session an environment or list, provided and managed by shiny
+#' @param id character string, the html element id of this widget instance
+#' @param requestId NULL (default), or a single non-NA string or number
+#' identifying the request
+#'
+#' @details An S4 generic dispatching on \code{session}; the default method
+#' (signature \code{"ANY"}) sends the message through a shiny session.
+#'
+#' The SVG arrives as a Shiny input. With a \code{requestId}, the reply is
+#' \code{list(requestId = <the id>, svg = <string>)} on
+#' \code{input$svgReply.<id>} (module-scoped name also set), so a blocking
+#' caller can match the reply to its request. With \code{requestId} NULL, the
+#' reply is the SVG string on \code{input$svg.<id>}, an event an app can
+#' \code{observeEvent()} - there is no id to echo.
+#'
+#' @return nothing; the SVG string arrives on the reply input
+#'
+#' @examples
+#' if (interactive()) {
+#'   # inside a shiny server function, with an igvShiny output "igvShiny_0":
+#'   # saveToSVG(session, "igvShiny_0")
+#'   # observeEvent(input[["svg.igvShiny_0"]], {
+#'   #   writeLines(input[["svg.igvShiny_0"]], "view.svg")
+#'   # })
+#' }
+#'
+#' @keywords igvShiny
+#' @export
+setGeneric("saveToSVG", signature = "session",
+           function(session, id, requestId = NULL) {
+             standardGeneric("saveToSVG")
+           })
+
+#' @rdname saveToSVG
+#' @export
+setMethod("saveToSVG", "ANY", function(session, id, requestId = NULL) {
+  checkmate::assert_string(id)
+  .assertRequestId(requestId)
+  message <- list(elementID = id)
+  if (!is.null(requestId)) {
+    message$requestId <- requestId
+  }
+  session$sendCustomMessage("saveToSVG", message)
+}) # saveToSVG
+
+#-------------------------------------------------------------------------------
 #' remove only those tracks explicitly added by your app
 #'
 #' @description remove only those tracks explicitly added by your app.

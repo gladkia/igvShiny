@@ -44,6 +44,8 @@ var igvRegionRequests = {};
 // in flight the next load or removeTracksByName for that browser waits for
 // it to settle. Without this a same-name replacement removes before the
 // previous load added its track, and both stay.
+// Handlers that read or change tracks (getTrackNames, setTrackHeight,
+// saveToSVG) join the same queue, so they never overtake a pending load.
 // - Shiny always gets undefined back: its dispatcher awaits a returned
 //   promise, which would hold every later message (navigation, other
 //   widgets) behind a slow load.
@@ -54,9 +56,10 @@ var igvRegionRequests = {};
 //   released: releasing it would let the next removal run before the slow
 //   load adds its track.
 var igvTrackStepMs = 60000;
+var igvTrackQueueNames = /^(load|removeTracksByName$|getTrackNames$|setTrackHeight$|saveToSVG$)/;
 
 function runTrackStep(elementID, name, fn) {
-   if (!/^(load|removeTracksByName$)/.test(name)) {
+   if (!igvTrackQueueNames.test(name)) {
       return fn();
    }
    var container = document.getElementById(elementID);
@@ -1383,5 +1386,138 @@ addBrowserMessageHandler("loadSpliceJunctionTrackFromURL",
       } // function
 
 );  // loadSpliceJunctionTrackFromURL
+//------------------------------------------------------------------------------------------------------------------------
+// Reply helper for the requesting handlers below (getTrackNames, saveToSVG).
+// prefix carries its trailing dot, as in currentGenomicRegionEventNames:
+// "trackNamesReply." for a request with an id, "trackNames." for the event
+// form. Both the plain and the module-scoped input are set, exactly as the
+// region reply does (#134, #207).
+function sendIgvReply(elementID, prefix, value)
+{
+   var names = currentGenomicRegionEventNames(elementID, prefix);
+   Shiny.setInputValue(names.plain, value, {priority: "event"});
+   if (names.scoped != names.plain) {
+      Shiny.setInputValue(names.scoped, value, {priority: "event"});
+   }
+}
+//------------------------------------------------------------------------------------------------------------------------
+// getTrackNames: igv.js has no such method; the names come off the browser's
+// track views, which reorderTracks() keeps in display order. Views without a
+// name (the ideogram has none, the ruler has "") are left out, so the result
+// lists only user-visible, named tracks. The handler runs
+// in the track queue (runTrackStep), so a request sent right after loadTrack
+// waits for that load and lists the new track. With a requestId the reply is
+// {requestId, trackNames} on trackNamesReply.<id>; without one it is the names
+// vector on trackNames.<id>.
+addBrowserMessageHandler("getTrackNames",
+
+   function(message){
+      var igvBrowser = document.getElementById(message.elementID).igvBrowser;
+      var names = igvBrowser.trackViews
+         .map(function(trackView){ return trackView.track.name; })
+         .filter(function(name){ return typeof name === "string" && name !== ""; });
+      if (message.requestId !== undefined && message.requestId !== null) {
+         sendIgvReply(message.elementID, "trackNamesReply.",
+                      {requestId: message.requestId, trackNames: names});
+      } else {
+         sendIgvReply(message.elementID, "trackNames.", names);
+      }
+   }
+
+); // getTrackNames
+//------------------------------------------------------------------------------------------------------------------------
+// zoomIn / zoomOut: view-level operations, like showGenomicRegion - they do
+// not read or change the track list, so they stay out of the track queue and
+// are not held behind a slow load. igv.js zoomIn()/zoomOut() return nothing.
+addBrowserMessageHandler("zoomIn",
+
+   function(message){
+      var igvBrowser = document.getElementById(message.elementID).igvBrowser;
+      igvBrowser.zoomIn();
+   }
+
+); // zoomIn
+//------------------------------------------------------------------------------------------------------------------------
+addBrowserMessageHandler("zoomOut",
+
+   function(message){
+      var igvBrowser = document.getElementById(message.elementID).igvBrowser;
+      igvBrowser.zoomOut();
+   }
+
+); // zoomOut
+//------------------------------------------------------------------------------------------------------------------------
+// setTrackHeight: runs in the track queue, after pending loads and removals.
+// findTracks("name", ...) matches every track displayed under that name (the
+// same lookup the igv.js right-click menu uses). An unknown name warns in the
+// console and changes nothing. The height is forced (second argument true,
+// bypassing the track's min/max clamps) and track.autoHeight - the flag
+// adjustTrackHeight() reads - is turned off, so the track's content-height
+// logic does not undo the explicit height. Unlike the igv.js "Set track
+// height" menu item, minHeight/maxHeight are left as they are.
+addBrowserMessageHandler("setTrackHeight",
+
+   function(message){
+      var igvBrowser = document.getElementById(message.elementID).igvBrowser;
+      var tracks = igvBrowser.findTracks("name", message.trackName);
+      if (!tracks || tracks.length === 0) {
+         console.warn("igvShiny: setTrackHeight: no track named '" +
+                      message.trackName + "'");
+         return;
+      }
+      tracks.forEach(function(track){
+         var trackView = track.trackView;
+         track.autoHeight = false;
+         trackView.setTrackHeight(message.newHeight, true);
+         trackView.checkContentHeight();
+         trackView.repaintViews();
+      });
+   }
+
+); // setTrackHeight
+//------------------------------------------------------------------------------------------------------------------------
+// showTrackLabels: what the igv.js toolbar "track labels" button does on
+// click: doShowTrackLabels (read by track views created later, so a track
+// still loading draws its label accordingly), setTrackLabelVisibility on the
+// current views, and the button's state.
+addBrowserMessageHandler("showTrackLabels",
+
+   function(message){
+      var igvBrowser = document.getElementById(message.elementID).igvBrowser;
+      igvBrowser.doShowTrackLabels = message.newState;
+      igvBrowser.setTrackLabelVisibility(message.newState);
+      // the toolbar button's own click handler does the same three steps;
+      // without setState it stays highlighted after labels are turned off
+      if (igvBrowser.navbar && igvBrowser.navbar.trackLabelControl) {
+         igvBrowser.navbar.trackLabelControl.setState(message.newState);
+      }
+   }
+
+); // showTrackLabels
+//------------------------------------------------------------------------------------------------------------------------
+// saveToSVG: browser.toSVG() renders the current view synchronously and
+// returns the SVG as a string; nothing is written to disk here or in R. The
+// handler runs in the track queue so the export shows the tracks a pending
+// load adds. A render failure is logged and answered with svg null rather
+// than left unanswered, so a blocking caller does not wait forever.
+addBrowserMessageHandler("saveToSVG",
+
+   function(message){
+      var igvBrowser = document.getElementById(message.elementID).igvBrowser;
+      var svg = null;
+      try {
+         svg = igvBrowser.toSVG();
+      } catch (e) {
+         console.error("igvShiny: saveToSVG failed", e);
+      }
+      if (message.requestId !== undefined && message.requestId !== null) {
+         sendIgvReply(message.elementID, "svgReply.",
+                      {requestId: message.requestId, svg: svg});
+      } else {
+         sendIgvReply(message.elementID, "svg.", svg);
+      }
+   }
+
+); // saveToSVG
 //------------------------------------------------------------------------------------------------------------------------
 
