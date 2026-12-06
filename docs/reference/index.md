@@ -2,6 +2,8 @@
 
 ## igvShiny
 
+- [`getTrackNames()`](https://gladkia.github.io/igvShiny/reference/getTrackNames.md)
+  : list the names of the tracks a browser displays
 - [`igvShiny()`](https://gladkia.github.io/igvShiny/reference/igvShiny.md)
   : Create an igvShiny instance
 - [`igvShinyOutput()`](https://gladkia.github.io/igvShiny/reference/igvShinyOutput.md)
@@ -14,9 +16,18 @@
   : remove only those tracks explicitly added by your app
 - [`renderIgvShiny()`](https://gladkia.github.io/igvShiny/reference/renderIgvShiny.md)
   : draw the igv genome browser element
+- [`saveToSVG()`](https://gladkia.github.io/igvShiny/reference/saveToSVG.md)
+  : export the current browser view as an SVG string
+- [`setTrackHeight()`](https://gladkia.github.io/igvShiny/reference/setTrackHeight.md)
+  : set the height of the named track(s)
 - [`showGenomicRegion()`](https://gladkia.github.io/igvShiny/reference/showGenomicRegion.md)
   [`getGenomicRegion()`](https://gladkia.github.io/igvShiny/reference/showGenomicRegion.md)
   : focus igv on a region
+- [`showTrackLabels()`](https://gladkia.github.io/igvShiny/reference/showTrackLabels.md)
+  : show or hide the track name labels
+- [`zoomIn()`](https://gladkia.github.io/igvShiny/reference/zoomIn.md)
+  [`zoomOut()`](https://gladkia.github.io/igvShiny/reference/zoomIn.md)
+  : zoom the browser in or out
 
 ## Track loaders
 

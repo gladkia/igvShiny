@@ -7,7 +7,7 @@
 
     <a class="navbar-brand me-2" href="../index.html">igvShiny</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">1.11.4</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">1.11.5</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -38,6 +38,12 @@
       <small>Source: <a href="https://github.com/gladkia/igvShiny/blob/master/NEWS.md" class="external-link"><code>NEWS.md</code></a></small>
     </div>
 
+    <div class="section level2">
+<h2 class="pkg-version" data-toc-text="1.11.5" id="igvshiny-1115---2026-12-06">igvShiny 1.11.5 - 2026-12-06<a class="anchor" aria-label="anchor" href="#igvshiny-1115---2026-12-06"></a></h2>
+<ul><li>Add getTrackNames and saveToSVG with requestId replies on trackNamesReply.<id> and svgReply.<id></id></id></li>
+<li>Add zoomIn, zoomOut, setTrackHeight and showTrackLabels as S4 generics on session, with JS handlers</li>
+<li>Ensure track reads and height changes wait for pending loads in the per-browser track queue</li>
+</ul></div>
     <div class="section level2">
 <h2 class="pkg-version" data-toc-text="1.11.4" id="igvshiny-1114---2026-12-06">igvShiny 1.11.4 - 2026-12-06<a class="anchor" aria-label="anchor" href="#igvshiny-1114---2026-12-06"></a></h2>
 <ul><li>Fix duplicate tracks after back-to-back same-name loads: track loads and removals run in order per widget (<a href="https://github.com/gladkia/igvShiny/issues/208" class="external-link">#208</a>)</li>

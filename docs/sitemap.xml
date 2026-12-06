@@ -19,6 +19,7 @@
 <url><loc>https://gladkia.github.io/igvShiny/reference/checkReferenceCompatibility.html</loc></url>
 <url><loc>https://gladkia.github.io/igvShiny/reference/display.html</loc></url>
 <url><loc>https://gladkia.github.io/igvShiny/reference/dot-alignmentConfig.html</loc></url>
+<url><loc>https://gladkia.github.io/igvShiny/reference/dot-assertRequestId.html</loc></url>
 <url><loc>https://gladkia.github.io/igvShiny/reference/dot-bamLocalDataTrackPayload.html</loc></url>
 <url><loc>https://gladkia.github.io/igvShiny/reference/dot-bamUrlTrackPayload.html</loc></url>
 <url><loc>https://gladkia.github.io/igvShiny/reference/dot-bed12Columns.html</loc></url>
@@ -65,6 +66,7 @@
 <url><loc>https://gladkia.github.io/igvShiny/reference/dot-tracksDir.html</loc></url>
 <url><loc>https://gladkia.github.io/igvShiny/reference/dot-validateTrackReference.html</loc></url>
 <url><loc>https://gladkia.github.io/igvShiny/reference/dot-vcfTrackPayload.html</loc></url>
+<url><loc>https://gladkia.github.io/igvShiny/reference/getTrackNames.html</loc></url>
 <url><loc>https://gladkia.github.io/igvShiny/reference/getUrl.html</loc></url>
 <url><loc>https://gladkia.github.io/igvShiny/reference/get_basic_genomes.html</loc></url>
 <url><loc>https://gladkia.github.io/igvShiny/reference/get_cas_genomes.html</loc></url>
@@ -95,10 +97,14 @@
 <url><loc>https://gladkia.github.io/igvShiny/reference/removeTracksByName.html</loc></url>
 <url><loc>https://gladkia.github.io/igvShiny/reference/removeUserAddedTracks.html</loc></url>
 <url><loc>https://gladkia.github.io/igvShiny/reference/renderIgvShiny.html</loc></url>
+<url><loc>https://gladkia.github.io/igvShiny/reference/saveToSVG.html</loc></url>
 <url><loc>https://gladkia.github.io/igvShiny/reference/serveLocalFile.html</loc></url>
+<url><loc>https://gladkia.github.io/igvShiny/reference/setTrackHeight.html</loc></url>
 <url><loc>https://gladkia.github.io/igvShiny/reference/show-Track.html</loc></url>
 <url><loc>https://gladkia.github.io/igvShiny/reference/show.html</loc></url>
 <url><loc>https://gladkia.github.io/igvShiny/reference/showGenomicRegion.html</loc></url>
+<url><loc>https://gladkia.github.io/igvShiny/reference/showTrackLabels.html</loc></url>
 <url><loc>https://gladkia.github.io/igvShiny/reference/trackInfo.html</loc></url>
+<url><loc>https://gladkia.github.io/igvShiny/reference/zoomIn.html</loc></url>
 </urlset>
 
