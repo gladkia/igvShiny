@@ -445,6 +445,36 @@ function runHarness(jsPath, scenario) {
          await tick(); await tick();
          const second = inputs.slice();
          inputs.length = 0;
+         // a slow search, then a failing one: the reply waits for the slow one
+         const settle = [];
+         browser.search = (region) => new Promise((res, rej) => {
+            settle.push({ region, res, rej });
+         });
+         handlers.showGenomicRegion({ elementID: 'igv1', region: 'chr3:1-100' });
+         handlers.showGenomicRegion({ elementID: 'igv1', region: 'bogus' });
+         handlers.getGenomicRegion({ elementID: 'igv1', requestId: 3 });
+         settle[1].rej(new Error('not found'));
+         await tick(); await tick();
+         const afterFailedSearch = inputs.length;
+         browser.referenceFrameList = [{ chr: 'chr3', start: 0, end: 100 }];
+         settle[0].res();
+         await tick(); await tick();
+         const third = inputs.slice();
+         inputs.length = 0;
+         // re-rendered while a request waits on the old browser's search:
+         // answered from the new browser once it exists, never from the old
+         handlers.showGenomicRegion({ elementID: 'igv1', region: 'chr4:1-100' });
+         handlers.getGenomicRegion({ elementID: 'igv1', requestId: 4 });
+         w.renderValue(opts('mm10'));
+         settle[2].res();
+         await tick(); await tick();
+         const duringRerender = inputs.filter((i) => i.key.startsWith('currentGenomicRegionReply')).length;
+         const fresh = mkBrowser('mm10');
+         fresh.referenceFrameList = [{ chr: 'chr7', start: 0, end: 50 }];
+         pend[1].res(fresh);
+         await tick(); await tick(); await tick();
+         const fourth = inputs.filter((i) => i.key.startsWith('currentGenomicRegionReply'));
+         inputs.length = 0;
          // without a requestId: the cached value on the old input, as before
          handlers.getGenomicRegion({ elementID: 'igv1' });
          results.regionRequest = {
@@ -452,6 +482,10 @@ function runHarness(jsPath, scenario) {
             first: first,
             duringSearch: duringSearch,
             second: second,
+            afterFailedSearch: afterFailedSearch,
+            third: third,
+            duringRerender: duringRerender,
+            fourth: fourth,
             legacy: inputs.slice()
          };
       }

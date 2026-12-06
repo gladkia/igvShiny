@@ -664,11 +664,15 @@ addBrowserMessageHandler("showGenomicRegion",
         // before the async search lands, made a request already in the emitted
         // "chr:start-end" form look like a duplicate, and currentGenomicRegion
         // never fired for it.
-        var search = Promise.resolve(igvBrowser.search(message.region));
         // a getGenomicRegion request with a requestId waits for every search
-        // issued before it; a failed search must not block that reply
-        container.igvSearch = Promise.all([container.igvSearch, search])
-           .catch(function() {});
+        // issued before it on this browser. Each search is settled on its own
+        // (a rejected one must neither block the reply nor end the wait
+        // before an earlier, slower search lands); a re-render starts over.
+        var search = Promise.resolve(igvBrowser.search(message.region))
+           .catch(function(err) { console.warn("igvShiny: search failed: " + err); });
+        var previous = (container.igvSearch && container.igvSearch.browser === igvBrowser)
+           ? container.igvSearch.done : undefined;
+        container.igvSearch = {browser: igvBrowser, done: Promise.all([previous, search])};
         });
 
 //------------------------------------------------------------------------------------------------------------------------
@@ -703,8 +707,15 @@ function replyGenomicRegion(message)
 {
    runWhenBrowserReady("getGenomicRegion", message, function(message) {
       var container = document.getElementById(message.elementID);
-      Promise.resolve(container.igvSearch).then(function() {
-         var frames = container.igvBrowser.referenceFrameList;
+      var browser = container.igvBrowser;
+      var pending = (container.igvSearch && container.igvSearch.browser === browser)
+         ? container.igvSearch.done : undefined;
+      Promise.resolve(pending).then(function() {
+         // re-rendered while waiting: ask the current browser (or queue for it)
+         if (container.igvBrowser !== browser) {
+            return replyGenomicRegion(message);
+         }
+         var frames = browser.referenceFrameList;
          var region = (frames && frames.length > 0)
             ? chromLocStringFromFrame(frames[0])
             : container.chromLocString;
