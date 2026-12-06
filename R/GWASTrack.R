@@ -208,7 +208,7 @@ GWASTrack <- function(trackName,
   }
 
   if (data.class == "character") {
-    if (httr::http_error(data)) {
+    if (!.urlResolves(data)) {
       # was a legitimate url provided?
       error.message <-
         sprintf("error: putative gwas file url unreachable: '%s'",

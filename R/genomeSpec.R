@@ -205,9 +205,7 @@ parseAndValidateGenomeSpec <- function(genomeName,
 
     exists.function <- switch(dataMode,
                               "localFiles" = file.exists,
-                              "http" = function(x, ...) {
-                                !(httr::http_error(x, ...))
-                              })
+                              "http" = .urlResolves)
     stopifnot(exists.function(fasta))
     stopifnot(exists.function(fastaIndex))
     if (!is.na(genomeAnnotation))
