@@ -158,3 +158,11 @@ get_tracks_dir <- function(env_var = "TRACKS_DIR") {
   }
   file.path("tracks", basename(dest))
 } # .stageTrackFile
+
+# TRUE when a HEAD request on url ends in a 2xx response. httr::http_error()
+# only flags >= 400, so a final 3xx (a redirect without a Location httr can
+# follow) used to pass as a reachable genome or GWAS file. Connection
+# failures (DNS, refused proxy) still signal, as with http_error().
+.urlResolves <- function(url) {
+  httr::status_code(httr::HEAD(url)) %/% 100L == 2L
+} # .urlResolves

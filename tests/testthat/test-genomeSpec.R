@@ -241,3 +241,25 @@ test_that("Parsing SARS genome with GFF3 from local files works", {
   expect_equal(options$genomeName, title)
   expect_false(options$stockGenome)
 })
+
+test_that("a URL is a resource only on a 2xx HEAD response, not a final 3xx", {
+  fake_head <- function(status) {
+    function(url, ...) {
+      structure(list(url = url, status_code = status), class = "response")
+    }
+  }
+  spec <- function() {
+    parseAndValidateGenomeSpec(
+      genomeName = "remote", initialLocus = "all", stockGenome = FALSE,
+      dataMode = "http", fasta = "https://example.org/g.fa",
+      fastaIndex = "https://example.org/g.fa.fai")
+  }
+  local_mocked_bindings(HEAD = fake_head(200L), .package = "httr")
+  expect_true(spec()$validated)
+  local_mocked_bindings(HEAD = fake_head(300L), .package = "httr")
+  expect_error(spec())
+  expect_error(GWASTrack("gwas", "https://example.org/x.gwas",
+                         chrom.col = 1, pos.col = 2, pval.col = 3), "unreachable")
+  local_mocked_bindings(HEAD = fake_head(404L), .package = "httr")
+  expect_error(spec())
+})

@@ -1,3 +1,6 @@
+## igvShiny 1.11.6 - 2026-12-06
+* Fix URL checks in parseAndValidateGenomeSpec and GWASTrack to require a 2xx response, not just a status below 400
+
 ## igvShiny 1.11.5 - 2026-12-06
 * Add getTrackNames and saveToSVG with requestId replies on trackNamesReply.<id> and svgReply.<id>
 * Add zoomIn, zoomOut, setTrackHeight and showTrackLabels as S4 generics on session, with JS handlers
