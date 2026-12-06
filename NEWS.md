@@ -1,3 +1,6 @@
+## igvShiny 1.11.4 - 2026-12-06
+* Fix duplicate tracks after back-to-back same-name loads: track loads and removals run in order per widget (#208)
+
 ## igvShiny 1.11.3 - 2026-12-06
 * Add requestId to getGenomicRegion: fresh reply on currentGenomicRegionReply.<id> after pending searches
 

@@ -402,6 +402,129 @@ function runHarness(jsPath, scenario) {
          global.igv.createBrowser = prevCreate;
       }
 
+      if (scenario === 'same-name-race') {
+         // #208: same-name replacements back to back, loads settling later;
+         // only the second track may remain. Covered: the ready path, the
+         // pre-ready replay, a re-render with steps still waiting, and
+         // what Shiny's dispatcher gets back.
+         const mkSlow = (g, settle) => {
+            const b = mkBrowser(g);
+            b.loadTrack = (c) => new Promise((res) => settle.push(() => {
+               b.trackViews.push({ track: { name: c.name, url: c.url } });
+               res();
+            }));
+            b.removeTrack = (t) => {
+               b.trackViews = b.trackViews.filter((v) => v.track !== t);
+            };
+            return b;
+         };
+         const drain = async (settle) => {
+            for (let i = 0; i < 20; i++) {
+               await tick();
+               if (settle.length) settle.shift()();
+            }
+         };
+         const returns = [];
+         const send = (url) => {
+            returns.push(handlers.removeTracksByName({ elementID: 'igv1', trackNames: 'x' }));
+            returns.push(handlers.loadTrackConfig({ elementID: 'igv1', name: 'x', url: url }));
+         };
+
+         // ready path
+         pend.length = 0;
+         let settle = [];
+         const b = mkSlow('hg38', settle);
+         w.renderValue(opts('hg38'));
+         pend[0].res(b);
+         await tick();
+         send('first');
+         send('second');
+         await tick(); await tick();
+         const pendingBeforeFirst = settle.length;
+         await drain(settle);
+         const ready = b.trackViews.map((v) => v.track.url);
+
+         // a pending load holds neither Shiny nor navigation
+         let release;
+         b.loadTrack = () => new Promise((res) => { release = res; });
+         const held = handlers.loadTrackConfig({ elementID: 'igv1', name: 'hang', url: 'h' });
+         let searched = null;
+         b.search = (r) => { searched = r; return Promise.resolve(); };
+         handlers.showGenomicRegion({ elementID: 'igv1', region: 'chr2:1-10' });
+         await tick();
+         const searchedWhileHeld = searched;
+         release();
+         await tick(); await tick();
+
+         // the timeout warns but does not release the queue
+         igvTrackStepMs = 1;
+         let releaseSlow;
+         const order = [];
+         b.loadTrack = (c) => {
+            order.push('load:' + c.url);
+            return c.url === 'slow' ? new Promise((res) => { releaseSlow = res; }) : Promise.resolve();
+         };
+         b.removeTrack = () => { order.push('remove'); };
+         b.trackViews = [{ track: { name: 'x', url: 'slow0' } }];
+         handlers.loadTrackConfig({ elementID: 'igv1', name: 'x', url: 'slow' });
+         handlers.removeTracksByName({ elementID: 'igv1', trackNames: 'x' });
+         handlers.loadTrackConfig({ elementID: 'igv1', name: 'x', url: 'after' });
+         await new Promise((r) => setTimeout(r, 20));
+         const afterTimeout = order.slice();
+         releaseSlow();
+         for (let i = 0; i < 6; i++) await tick();
+         const afterRelease = order.slice();
+         igvTrackStepMs = 60000;
+
+         // pre-ready replay: both replacements queued before the browser exists
+         pend.length = 0;
+         settle = [];
+         const r = mkSlow('mm10', settle);
+         w.renderValue(opts('mm10'));
+         send('q1');
+         send('q2');
+         pend[0].res(r);
+         await tick(); await tick();
+         await drain(settle);
+         const replay = r.trackViews.map((v) => v.track.url);
+
+         // re-render while a load is in flight and another waits: the
+         // waiting step must not reach the new browser
+         settle = [];
+         const old = mkSlow('old', settle);
+         pend.length = 0;
+         w.renderValue(opts('old'));
+         pend[0].res(old);
+         await tick();
+         send('stale1');
+         send('stale2');
+         await tick();
+         const fresh = mkSlow('fresh', []);
+         const freshCalls = [];
+         fresh.loadTrack = (c) => { freshCalls.push(c.url); return Promise.resolve(); };
+         fresh.removeTrack = () => { freshCalls.push('remove'); };
+         fresh.trackViews = [{ track: { name: 'x', url: 'freshOwn' } }];
+         pend.length = 0;
+         w.renderValue(opts('fresh'));
+         pend[0].res(fresh);
+         await tick();
+         // the fresh browser does not wait for the old render's queue
+         handlers.loadTrackConfig({ elementID: 'igv1', name: 'y', url: 'freshNow' });
+         const freshImmediate = freshCalls.slice();
+         await drain(settle);
+         results.sameNameRace = {
+            pendingBeforeFirst: pendingBeforeFirst,
+            tracks: ready,
+            replay: replay,
+            staleOnFresh: freshCalls,
+            returnsUndefined: returns.every((x) => x === undefined) && held === undefined,
+            searched: searchedWhileHeld,
+            afterTimeout: afterTimeout,
+            afterRelease: afterRelease,
+            freshImmediate: freshImmediate
+         };
+      }
+
       if (scenario === 'track-config') {
          // Only on request: a config list from loadTrack() reaches igv.js
          pend.length = 0;

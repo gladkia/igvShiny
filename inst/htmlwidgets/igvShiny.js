@@ -39,11 +39,79 @@ var igvPendingMessages = {};
 // igvR's shim replays buffered messages as soon as a handler registers.
 var igvRegionRequests = {};
 
+// Track loads and removals run one after another per igv browser (#208):
+// each load handler returns igv.js's loadTrack() promise, and while one is
+// in flight the next load or removeTracksByName for that browser waits for
+// it to settle. Without this a same-name replacement removes before the
+// previous load added its track, and both stay.
+// - Shiny always gets undefined back: its dispatcher awaits a returned
+//   promise, which would hold every later message (navigation, other
+//   widgets) behind a slow load.
+// - The chain lives on the browser object, and a deferred step runs only
+//   if that browser is still the one mounted under the element id: a
+//   re-render or removal drops the rest of the old render's steps.
+// - A step that has not settled after igvTrackStepMs is reported, not
+//   released: releasing it would let the next removal run before the slow
+//   load adds its track.
+var igvTrackStepMs = 60000;
+
+function runTrackStep(elementID, name, fn) {
+   if (!/^(load|removeTracksByName$)/.test(name)) {
+      return fn();
+   }
+   var container = document.getElementById(elementID);
+   var browser = container ? container.igvBrowser : undefined;
+   if (!browser) {
+      fn();
+      return undefined;
+   }
+   function mounted() {
+      var c = document.getElementById(elementID);
+      return !!c && c.igvBrowser === browser;
+   }
+   function start() {
+      if (!mounted()) {
+         igvshiny_log("igv browser replaced before " + name + " ran; dropped");
+         return undefined;
+      }
+      var result;
+      try {
+         result = fn();
+      } catch (e) {
+         console.error("igvShiny: " + name + " failed", e);
+         return undefined;
+      }
+      if (!result || typeof result.then !== "function") {
+         return undefined;
+      }
+      var timer = setTimeout(function() {
+         console.warn("igvShiny: " + name + " still pending after " + igvTrackStepMs + " ms");
+      }, igvTrackStepMs);
+      return Promise.resolve(result)
+         .catch(function(e) { console.error("igvShiny: " + name + " failed", e); })
+         .then(function() { clearTimeout(timer); });
+   }
+   function setTail(step) {
+      browser.igvTrackTail = step;
+      step.then(function() {
+         if (browser.igvTrackTail === step) browser.igvTrackTail = null;
+      });
+   }
+   var tail = browser.igvTrackTail;
+   if (tail) {
+      setTail(tail.then(start));
+   } else {
+      var pending = start();   // idle: run now, as before
+      if (pending) setTail(pending);
+   }
+   return undefined;
+}
+
 function addBrowserMessageHandler(name, handler) {
    Shiny.addCustomMessageHandler(name, function(message) {
       var container = document.getElementById(message.elementID);
       if (container && container.igvBrowser) {
-         return handler(message);
+         return runTrackStep(message.elementID, name, function() { return handler(message); });
       }
       var status = container ? container.igvStatus : undefined;
       if (status === "failed") {
@@ -57,7 +125,9 @@ function addBrowserMessageHandler(name, handler) {
          name: name,
          container: container,
          renderId: currentRenderId,
-         run: function() { handler(message); }
+         run: function() {
+            return runTrackStep(message.elementID, name, function() { return handler(message); });
+         }
       });
       igvPendingMessages[message.elementID] = queue;
    });
@@ -801,7 +871,7 @@ addBrowserMessageHandler("loadGenomeAnnotationTrackFromFile",
 		     height: 50
                      };
       config = mergeExtraParameters(config, message);
-      igvBrowser.loadTrack(config);
+      return igvBrowser.loadTrack(config);
       }
 
 
@@ -830,7 +900,7 @@ addBrowserMessageHandler("loadBedTrack",
                     height: trackHeight
                     };
       config = mergeExtraParameters(config, message);
-      igvBrowser.loadTrack(config);
+      return igvBrowser.loadTrack(config);
       }
 
 
@@ -864,7 +934,7 @@ addBrowserMessageHandler("loadBedTrackFromFile",
                     height: trackHeight
                     };
       config = mergeExtraParameters(config, message);
-      igvBrowser.loadTrack(config);
+      return igvBrowser.loadTrack(config);
       }
 
 
@@ -886,7 +956,7 @@ addBrowserMessageHandler("loadBedpeTrackFromFile",
                     height: message.trackHeight
                     };
       config = mergeExtraParameters(config, message);
-      igvBrowser.loadTrack(config);
+      return igvBrowser.loadTrack(config);
       }
 
 );
@@ -903,7 +973,7 @@ addBrowserMessageHandler("loadTrackConfig",
       if (config.order === undefined) {
          config.order = Number.MAX_VALUE;
       }
-      igvBrowser.loadTrack(config);
+      return igvBrowser.loadTrack(config);
       }
 
 );
@@ -943,7 +1013,7 @@ addBrowserMessageHandler("loadBedGraphTrack",
           config['autoscaleGroup'] = autoscaleGroup;
       console.log("--- loading bedGraphTrack");
       console.log(config)
-      igvBrowser.loadTrack(config);
+      return igvBrowser.loadTrack(config);
       }
 
 );
@@ -988,7 +1058,7 @@ addBrowserMessageHandler("loadBedGraphTrackFromURL",
       config = mergeExtraParameters(config, message);
       if(autoscaleGroup !== -1 && autoscaleGroup !== undefined && autoscaleGroup !== null)
           config['autoscaleGroup'] = autoscaleGroup;
-      igvBrowser.loadTrack(config);
+      return igvBrowser.loadTrack(config);
       }
 
 ); // loadBedGraphTrackFromURL
@@ -1016,7 +1086,7 @@ addBrowserMessageHandler("loadSegTrack",
                     };
       igvshiny_log("--- about to  loadTrack seg")
       config = mergeExtraParameters(config, message);
-      igvBrowser.loadTrack(config);
+      return igvBrowser.loadTrack(config);
       }
 
 
@@ -1056,7 +1126,7 @@ addBrowserMessageHandler("loadVcfTrack",
 
 
        config = mergeExtraParameters(config, message);
-       igvBrowser.loadTrack(config);
+       return igvBrowser.loadTrack(config);
        }
 
 
@@ -1093,7 +1163,7 @@ addBrowserMessageHandler("loadGwasTrack",
                     max: max
                     };
       config = mergeExtraParameters(config, message);
-      igvBrowser.loadTrack(config);
+      return igvBrowser.loadTrack(config);
       }
 
 ); // loadGwasTrack
@@ -1131,7 +1201,7 @@ addBrowserMessageHandler("loadGwasTrackFlexibleSource",
                     max: max
                     };
       config = mergeExtraParameters(config, message);
-      igvBrowser.loadTrack(config);
+      return igvBrowser.loadTrack(config);
       }
 
 ); // loadGwasTrackFlexibleSource
@@ -1159,7 +1229,7 @@ addBrowserMessageHandler("loadBamTrackFromURL",
 		    order: Number.MAX_VALUE
                     };
       config = mergeExtraParameters(config, message);
-      igvBrowser.loadTrack(config);
+      return igvBrowser.loadTrack(config);
       }
 
 );
@@ -1183,7 +1253,7 @@ addBrowserMessageHandler("loadBamTrackFromLocalData",
   		    order: Number.MAX_VALUE
                     };
       config = mergeExtraParameters(config, message);
-      igvBrowser.loadTrack(config);
+      return igvBrowser.loadTrack(config);
       }
 
 
@@ -1208,7 +1278,7 @@ addBrowserMessageHandler("loadCramTrackFromURL",
 		    order: Number.MAX_VALUE
                     };
       config = mergeExtraParameters(config, message);
-      igvBrowser.loadTrack(config);
+      return igvBrowser.loadTrack(config);
       }
 
 );
@@ -1243,7 +1313,7 @@ addBrowserMessageHandler("loadGFF3TrackFromURL",
          }
        
        config = mergeExtraParameters(config, message);
-       igvBrowser.loadTrack(config)
+       return igvBrowser.loadTrack(config)
        igvshiny_log("=== after loadTrack, loadGFF3TrackFromURL")
      } // function
 
@@ -1279,7 +1349,7 @@ addBrowserMessageHandler("loadGFF3TrackFromLocalData",
          }
 
        config = mergeExtraParameters(config, message);
-       igvBrowser.loadTrack(config)
+       return igvBrowser.loadTrack(config)
       } // function
 
 );  // loadGFF3TrackFromLocalData
@@ -1309,8 +1379,7 @@ addBrowserMessageHandler("loadSpliceJunctionTrackFromURL",
                     height: message.trackHeight};
 
       config = mergeExtraParameters(config, message);
-      igvBrowser.loadTrack(config);
-      igvshiny_log("=== after loadTrack, loadSpliceJunctionTrackFromURL")
+      return igvBrowser.loadTrack(config);
       } // function
 
 );  // loadSpliceJunctionTrackFromURL
