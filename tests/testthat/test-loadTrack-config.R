@@ -117,3 +117,18 @@ test_that("a vcf format without a type keeps the genotype colors", {
     "homvarColor")
   expect_null(p$config$homvarColor)
 })
+
+# #208: back-to-back same-name replacements leave only the second track,
+# and a load still in flight does not hold up navigation
+test_that("track loads and removals run in order per widget", {
+  skip_if_not(nzchar(Sys.which("node")), "Node.js not available")
+  binding <- system.file("htmlwidgets", "igvShiny.js", package = "igvShiny")
+  harness <- test_path("helper-js-harness.js")
+  out <- system2(Sys.which("node"),
+                 args = c(shQuote(harness), shQuote(binding), "same-name-race"),
+                 stdout = TRUE)
+  res <- jsonlite::fromJSON(paste(out, collapse = "\n"))$sameNameRace
+  expect_identical(res$pendingBeforeFirst, 1L)
+  expect_identical(res$tracks, "second")
+  expect_identical(res$searched, "chr2:1-10")
+})

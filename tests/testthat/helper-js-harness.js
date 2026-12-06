@@ -402,6 +402,50 @@ function runHarness(jsPath, scenario) {
          global.igv.createBrowser = prevCreate;
       }
 
+      if (scenario === 'same-name-race') {
+         // #208: two same-name replacements back to back, each load settling
+         // later; only the second track may remain
+         pend.length = 0;
+         const settle = [];
+         const b = mkBrowser('hg38');
+         b.loadTrack = (c) => new Promise((res) => settle.push(() => {
+            b.trackViews.push({ track: { name: c.name, url: c.url } });
+            res();
+         }));
+         b.removeTrack = (t) => {
+            b.trackViews = b.trackViews.filter((v) => v.track !== t);
+         };
+         w.renderValue(opts('hg38'));
+         pend[0].res(b);
+         await tick();
+         const send = (url) => {
+            handlers.removeTracksByName({ elementID: 'igv1', trackNames: 'x' });
+            handlers.loadTrackConfig({ elementID: 'igv1', name: 'x', url: url });
+         };
+         send('first');
+         send('second');
+         await tick(); await tick();
+         const pendingBeforeFirst = settle.length;
+         settle[0]();
+         await tick(); await tick(); await tick();
+         const pendingAfterFirst = settle.length;
+         settle[1]();
+         await tick(); await tick(); await tick();
+         // a navigation message does not wait behind a pending load
+         b.loadTrack = () => new Promise(() => {});
+         handlers.loadTrackConfig({ elementID: 'igv1', name: 'hang', url: 'h' });
+         let searched = null;
+         b.search = (r) => { searched = r; return Promise.resolve(); };
+         handlers.showGenomicRegion({ elementID: 'igv1', region: 'chr2:1-10' });
+         await tick();
+         results.sameNameRace = {
+            pendingBeforeFirst: pendingBeforeFirst,
+            pendingAfterFirst: pendingAfterFirst,
+            tracks: b.trackViews.map((v) => v.track.url),
+            searched: searched
+         };
+      }
+
       if (scenario === 'track-config') {
          // Only on request: a config list from loadTrack() reaches igv.js
          pend.length = 0;
