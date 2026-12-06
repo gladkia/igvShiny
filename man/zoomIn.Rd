@@ -24,10 +24,11 @@ zoomOut(session, id)
 nothing
 }
 \description{
-zoomIn halves the bases per pixel of the current view,
-zoomOut doubles it (igv.js \code{browser.zoomIn()} /
-\code{browser.zoomOut()}). Both act on every reference frame of a
-multi-locus view, and do nothing on the whole-genome view.
+Calls igv.js \code{browser.zoomIn()} /
+\code{browser.zoomOut()} on the current view, which act on every reference
+frame of a multi-locus view. How far one step zooms, and where zooming
+stops (the smallest and largest window), is igv.js behaviour, not
+checked here.
 }
 \details{
 S4 generics dispatching on \code{session}; the default methods

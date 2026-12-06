@@ -614,7 +614,8 @@ setMethod("removeTracksByName", "ANY", function(session, id, trackNames) {
 #' list the names of the tracks a browser displays
 #'
 #' @description Ask the browser for its track names, in display order
-#' (top to bottom, ideogram and ruler included). igv.js has no getTrackNames;
+#' (top to bottom). Only named tracks are listed: the ideogram and the ruler,
+#' which have no name, are left out. igv.js has no getTrackNames;
 #' the list is built from the browser's track views. The request runs after
 #' pending track loads and removals, so getTrackNames right after loadTrack
 #' lists the new track.
@@ -672,10 +673,11 @@ setMethod("getTrackNames", "ANY", function(session, id, requestId = NULL) {
 #-------------------------------------------------------------------------------
 #' zoom the browser in or out
 #'
-#' @description zoomIn halves the bases per pixel of the current view,
-#' zoomOut doubles it (igv.js \code{browser.zoomIn()} /
-#' \code{browser.zoomOut()}). Both act on every reference frame of a
-#' multi-locus view, and do nothing on the whole-genome view.
+#' @description Calls igv.js \code{browser.zoomIn()} /
+#' \code{browser.zoomOut()} on the current view, which act on every reference
+#' frame of a multi-locus view. How far one step zooms, and where zooming
+#' stops (the smallest and largest window), is igv.js behaviour, not
+#' checked here.
 #'
 #' @rdname zoomIn
 #' @aliases zoomIn zoomOut

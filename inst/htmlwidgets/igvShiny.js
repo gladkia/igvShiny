@@ -1402,7 +1402,9 @@ function sendIgvReply(elementID, prefix, value)
 }
 //------------------------------------------------------------------------------------------------------------------------
 // getTrackNames: igv.js has no such method; the names come off the browser's
-// track views, which reorderTracks() keeps in display order. The handler runs
+// track views, which reorderTracks() keeps in display order. Views without a
+// name (the ideogram has none, the ruler has "") are left out, so the result
+// lists only user-visible, named tracks. The handler runs
 // in the track queue (runTrackStep), so a request sent right after loadTrack
 // waits for that load and lists the new track. With a requestId the reply is
 // {requestId, trackNames} on trackNamesReply.<id>; without one it is the names
@@ -1413,7 +1415,7 @@ addBrowserMessageHandler("getTrackNames",
       var igvBrowser = document.getElementById(message.elementID).igvBrowser;
       var names = igvBrowser.trackViews
          .map(function(trackView){ return trackView.track.name; })
-         .filter(function(name){ return typeof name === "string"; });
+         .filter(function(name){ return typeof name === "string" && name !== ""; });
       if (message.requestId !== undefined && message.requestId !== null) {
          sendIgvReply(message.elementID, "trackNamesReply.",
                       {requestId: message.requestId, trackNames: names});
@@ -1449,9 +1451,10 @@ addBrowserMessageHandler("zoomOut",
 // findTracks("name", ...) matches every track displayed under that name (the
 // same lookup the igv.js right-click menu uses). An unknown name warns in the
 // console and changes nothing. The height is forced (second argument true,
-// bypassing min/max clamps) and autoHeight is turned off, so the track's own
-// content-height logic does not immediately undo the explicit height - both
-// as the igv.js "Set track height" menu item does.
+// bypassing the track's min/max clamps) and track.autoHeight - the flag
+// adjustTrackHeight() reads - is turned off, so the track's content-height
+// logic does not undo the explicit height. Unlike the igv.js "Set track
+// height" menu item, minHeight/maxHeight are left as they are.
 addBrowserMessageHandler("setTrackHeight",
 
    function(message){
@@ -1473,16 +1476,21 @@ addBrowserMessageHandler("setTrackHeight",
 
 ); // setTrackHeight
 //------------------------------------------------------------------------------------------------------------------------
-// showTrackLabels: setTrackLabelVisibility toggles the label element of every
-// current track view. doShowTrackLabels is the state a track view reads when
-// it is created, so it is set too: a track still loading when this message
-// arrives draws its label (or not) accordingly.
+// showTrackLabels: what the igv.js toolbar "track labels" button does on
+// click: doShowTrackLabels (read by track views created later, so a track
+// still loading draws its label accordingly), setTrackLabelVisibility on the
+// current views, and the button's state.
 addBrowserMessageHandler("showTrackLabels",
 
    function(message){
       var igvBrowser = document.getElementById(message.elementID).igvBrowser;
       igvBrowser.doShowTrackLabels = message.newState;
       igvBrowser.setTrackLabelVisibility(message.newState);
+      // the toolbar button's own click handler does the same three steps;
+      // without setState it stays highlighted after labels are turned off
+      if (igvBrowser.trackLabelControl) {
+         igvBrowser.trackLabelControl.setState(message.newState);
+      }
    }
 
 ); // showTrackLabels

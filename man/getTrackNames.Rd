@@ -22,7 +22,8 @@ nothing; the names arrive on the reply input
 }
 \description{
 Ask the browser for its track names, in display order
-(top to bottom, ideogram and ruler included). igv.js has no getTrackNames;
+(top to bottom). Only named tracks are listed: the ideogram and the ruler,
+which have no name, are left out. igv.js has no getTrackNames;
 the list is built from the browser's track views. The request runs after
 pending track loads and removals, so getTrackNames right after loadTrack
 lists the new track.

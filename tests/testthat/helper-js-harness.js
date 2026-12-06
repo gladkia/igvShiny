@@ -692,7 +692,7 @@ function runHarness(jsPath, scenario) {
             b.loadTrack = (c) => new Promise((res) => settle.push(() => {
                const track = {
                   name: c.name, url: c.url, height: c.height,
-                  autoHeight: true
+                  autoHeight: true, minHeight: 200
                };
                const tv = {
                   track,
@@ -719,6 +719,13 @@ function runHarness(jsPath, scenario) {
             b.zoomOut = () => { b.zoomCalls.push('out'); };
             b.labelStates = [];
             b.setTrackLabelVisibility = (s) => { b.labelStates.push(s); };
+            b.trackLabelControl = {
+               states: [], setState: (s) => { b.trackLabelControl.states.push(s); }
+            };
+            // what igv.js mounts before any user track: the ideogram (no
+            // name) and the ruler (name "")
+            b.trackViews.push({ track: { id: 'ideogram' } },
+                              { track: { id: 'ruler', name: '' } });
             b.svgString = '<svg xmlns="http://www.w3.org/2000/svg"></svg>';
             b.toSVG = () => b.svgString;
             return b;
@@ -753,12 +760,17 @@ function runHarness(jsPath, scenario) {
          returns.push(handlers.getTrackNames({ elementID: 'igv1', requestId: 1 }));
          returns.push(handlers.setTrackHeight({ elementID: 'igv1', trackName: 'genes', newHeight: 150 }));
          returns.push(handlers.saveToSVG({ elementID: 'igv1', requestId: 2 }));
+         // a load sent after the requests must not be seen by them, and a
+         // request after that load must see it
+         returns.push(handlers.loadTrackConfig({ elementID: 'igv1', name: 'late', url: 'l' }));
+         returns.push(handlers.getTrackNames({ elementID: 'igv1', requestId: 4 }));
          await tick(); await tick();
          const duringLoad = inputs.slice();
          await drain(settle);
          await tick();
          const afterLoad = inputs.slice();
-         const heightsAfterLoad = b.trackViews.map((tv) => tv.track.height);
+         const genesHeight = () => b.findTracks('name', 'genes').map((t) => t.height);
+         const heightsAfterLoad = genesHeight();
          inputs.length = 0;
 
          // unknown name: console warning, no throw, nothing changes
@@ -768,7 +780,7 @@ function runHarness(jsPath, scenario) {
          } catch (e) { unknownThrew = true; }
          await tick(); await tick();
          const unknownWarnings = warnings.filter((m) => m.includes('nope'));
-         const heightsAfterUnknown = b.trackViews.map((tv) => tv.track.height);
+         const heightsAfterUnknown = genesHeight();
 
          // the NULL-requestId event form, zoom, labels
          returns.push(handlers.getTrackNames({ elementID: 'igv1' }));
@@ -809,6 +821,8 @@ function runHarness(jsPath, scenario) {
             failedSvg: failedSvg,
             zoomCalls: b.zoomCalls,
             labelStates: b.labelStates,
+            labelControlStates: b.trackLabelControl.states,
+            svgString: b.svgString,
             doShowTrackLabels: b.doShowTrackLabels,
             returnsUndefined: returns.every((x) => x === undefined)
          };

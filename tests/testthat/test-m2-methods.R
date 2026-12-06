@@ -189,13 +189,18 @@ test_that("the JS handlers wait for loads, echo requestId, and never throw", {
   # reply while it runs, then the reply lists the new track and the height
   # was applied to it
   expect_length(res$duringLoad, 0L)
-  expect_identical(
-    Filter(function(i) i$key == "trackNamesReply.igv1", res$afterLoad)[[1]]$value,
-    list(requestId = 1L, trackNames = list("genes")))
+  # the ideogram (no name) and the ruler ("") are not listed
+  names_replies <- Filter(function(i) i$key == "trackNamesReply.igv1",
+                          res$afterLoad)
+  expect_identical(lapply(names_replies, `[[`, "value"),
+                   list(list(requestId = 1L, trackNames = list("genes")),
+                        list(requestId = 4L,
+                             trackNames = list("genes", "late"))))
+  # forced: the track's minHeight (200) would otherwise win over 150
   expect_identical(res$heightsAfterLoad, list(150L))
-  expect_identical(
-    Filter(function(i) i$key == "svgReply.igv1", res$afterLoad)[[1]]$value$requestId,
-    2L)
+  svg_reply <- Filter(function(i) i$key == "svgReply.igv1",
+                      res$afterLoad)[[1]]$value
+  expect_identical(svg_reply, list(requestId = 2L, svg = res$svgString))
 
   # unknown track name: console warning, no exception, no height change
   expect_false(res$unknownThrew)
@@ -206,7 +211,8 @@ test_that("the JS handlers wait for loads, echo requestId, and never throw", {
   # requestId NULL: the event form on the plain input, no id echoed
   expect_identical(lapply(res$eventForm, `[[`, "key"),
                    list("trackNames.igv1", "svg.igv1"))
-  expect_identical(res$eventForm[[1]]$value, list("genes"))
+  expect_identical(res$eventForm[[1]]$value, list("genes", "late"))
+  expect_identical(res$eventForm[[2]]$value, res$svgString)
 
   # module namespace: plain and module-scoped reply inputs both set
   expect_identical(lapply(res$moduleReplies, `[[`, "key"),
@@ -218,6 +224,7 @@ test_that("the JS handlers wait for loads, echo requestId, and never throw", {
 
   expect_identical(res$zoomCalls, list("in", "out"))
   expect_identical(res$labelStates, list(FALSE, TRUE))
+  expect_identical(res$labelControlStates, list(FALSE, TRUE))
   expect_true(res$doShowTrackLabels)
 
   # Shiny's dispatcher awaits a returned promise: every handler must give
