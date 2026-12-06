@@ -189,6 +189,12 @@ test_that("the JS handlers wait for loads, echo requestId, and never throw", {
   # reply while it runs, then the reply lists the new track and the height
   # was applied to it
   expect_length(res$duringLoad, 0L)
+  # replies come in request order: names 1 and svg 2 before the later
+  # load, names 4 after it
+  reply_keys <- c("trackNamesReply.igv1", "svgReply.igv1")
+  replies <- Filter(function(i) i$key %in% reply_keys, res$afterLoad)
+  expect_identical(lapply(replies, function(i) i$value$requestId),
+                   list(1L, 2L, 4L))
   # the ideogram (no name) and the ruler ("") are not listed
   names_replies <- Filter(function(i) i$key == "trackNamesReply.igv1",
                           res$afterLoad)

@@ -1488,8 +1488,8 @@ addBrowserMessageHandler("showTrackLabels",
       igvBrowser.setTrackLabelVisibility(message.newState);
       // the toolbar button's own click handler does the same three steps;
       // without setState it stays highlighted after labels are turned off
-      if (igvBrowser.trackLabelControl) {
-         igvBrowser.trackLabelControl.setState(message.newState);
+      if (igvBrowser.navbar && igvBrowser.navbar.trackLabelControl) {
+         igvBrowser.navbar.trackLabelControl.setState(message.newState);
       }
    }
 

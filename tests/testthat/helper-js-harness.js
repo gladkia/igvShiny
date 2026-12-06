@@ -719,9 +719,10 @@ function runHarness(jsPath, scenario) {
             b.zoomOut = () => { b.zoomCalls.push('out'); };
             b.labelStates = [];
             b.setTrackLabelVisibility = (s) => { b.labelStates.push(s); };
-            b.trackLabelControl = {
-               states: [], setState: (s) => { b.trackLabelControl.states.push(s); }
-            };
+            // igv.js keeps its toolbar controls on browser.navbar
+            const labelControl = { states: [] };
+            labelControl.setState = (s) => { labelControl.states.push(s); };
+            b.navbar = { trackLabelControl: labelControl };
             // what igv.js mounts before any user track: the ideogram (no
             // name) and the ruler (name "")
             b.trackViews.push({ track: { id: 'ideogram' } },
@@ -821,7 +822,7 @@ function runHarness(jsPath, scenario) {
             failedSvg: failedSvg,
             zoomCalls: b.zoomCalls,
             labelStates: b.labelStates,
-            labelControlStates: b.trackLabelControl.states,
+            labelControlStates: b.navbar.trackLabelControl.states,
             svgString: b.svgString,
             doShowTrackLabels: b.doShowTrackLabels,
             returnsUndefined: returns.every((x) => x === undefined)
