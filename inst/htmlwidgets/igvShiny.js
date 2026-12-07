@@ -38,6 +38,9 @@ var igvPendingMessages = {};
 // replyGenomicRegion). Declared here, before any handler is registered:
 // igvR's shim replays buffered messages as soon as a handler registers.
 var igvRegionRequests = {};
+// setTrackClickFunction's compiled functions, per element id (see there).
+// No prototype: an element id such as "__proto__" or "name" is a plain key.
+var igvTrackClickFunctions = Object.create(null);
 
 // Track loads and removals run one after another per igv browser (#208):
 // each load handler returns igv.js's loadTrack() promise, and while one is
@@ -360,7 +363,22 @@ HTMLWidgets.widget({
                    Shiny.setInputValue(moduleNamespace(options.moduleNS, "trackClick"), x, {priority: "event"})
                        // for use outside of the ShinyModule idiom
                    Shiny.setInputValue("trackClick", x, {priority: "event"})
-                   //return false; // undefined causes follow on display of standard popup
+                   // igv.js uses only the FIRST trackclick handler's return
+                   // value, and this is that handler: a custom popover
+                   // function must run here, not in a second handler.
+                   // Stored per element id (not on the browser) by
+                   // setTrackClickFunction, so it survives a re-render.
+                   // undefined keeps the igv.js default popover.
+                   var fn = igvTrackClickFunctions[htmlContainerID];
+                   if (fn) {
+                      try {
+                         return fn(track, popoverData);
+                      } catch (e) {
+                         console.error("igvShiny: trackClick function failed", e);
+                         return undefined;
+                      }
+                   }
+                   return undefined;
                    }); // on
                 Shiny.setInputValue("igvReady", htmlContainerID, {priority: "event"});
                 Shiny.setInputValue(moduleNamespace(options.moduleNS, "igvReady"), htmlContainerID, {priority: "event"});
@@ -1520,4 +1538,34 @@ addBrowserMessageHandler("saveToSVG",
 
 ); // saveToSVG
 //------------------------------------------------------------------------------------------------------------------------
+// setTrackClickFunction: compile the caller's function text with
+// new Function(arguments, body) and store it per element id in
+// igvTrackClickFunctions, not on the browser or the container, so it
+// survives a re-render. The existing trackclick handler (the first one,
+// whose return value igv.js uses) calls it. null arguments/body removes the
+// function (default popover). A syntax error is logged and stores null.
+// Applied at once, never queued: it needs neither the browser nor the
+// container, and the last message always wins. (Queued with the browser's
+// messages it was tagged with a render and dropped by a later one, and an
+// older queued function could undo a newer NULL reset.)
+// Shiny gets undefined, never a promise.
+Shiny.addCustomMessageHandler("setTrackClickFunction",
 
+   function(message){
+      var id = message.elementID;
+      if (message.arguments === null || message.arguments === undefined ||
+          message.body === null || message.body === undefined) {
+         igvTrackClickFunctions[id] = null;
+         return undefined;
+      }
+      try {
+         igvTrackClickFunctions[id] = new Function(message.arguments, message.body);
+      } catch (e) {
+         console.error("igvShiny: setTrackClickFunction could not compile the function", e);
+         igvTrackClickFunctions[id] = null;
+      }
+      return undefined;
+   }
+
+); // setTrackClickFunction
+//------------------------------------------------------------------------------------------------------------------------

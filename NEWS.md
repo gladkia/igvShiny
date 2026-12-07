@@ -1,3 +1,7 @@
+## igvShiny 1.11.7 - 2026-12-07
+* Add setTrackClickFunction to replace the feature-click popover with a caller-supplied JavaScript function
+* Expose the trackclick return-value contract: undefined or true keeps the default popover, a string is its HTML
+
 ## igvShiny 1.11.6 - 2026-12-06
 * Fix URL checks in parseAndValidateGenomeSpec and GWASTrack to require a 2xx response, not just a status below 400
 
