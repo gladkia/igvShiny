@@ -871,6 +871,82 @@ setMethod("saveToSVG", "ANY", function(session, id, requestId = NULL) {
 }) # saveToSVG
 
 #-------------------------------------------------------------------------------
+#' replace the igv.js feature-click popover with a JavaScript function
+#'
+#' @description Supply a JavaScript function, as text, that igvShiny calls
+#' when a track feature is clicked. Its return value decides the popover:
+#' \code{undefined} or \code{true} keeps the igv.js default popover, a string
+#' becomes the popover HTML, anything else (e.g. \code{false}) shows no
+#' popover. \code{NULL} removes the function and restores the default.
+#'
+#' @rdname setTrackClickFunction
+#' @aliases setTrackClickFunction
+#'
+#' @param session an environment or list, provided and managed by shiny
+#' @param id character string, the html element id of this widget instance
+#' @param javascriptFunction NULL, or a list with exactly the names
+#' \code{arguments} and \code{body} (any order), each a single non-NA string
+#' (\code{body} non-empty),
+#' compiled in the page with \code{new Function(arguments, body)}, e.g.
+#' \code{list(arguments = "track, popoverData", body = "return false;")}
+#'
+#' @details An S4 generic dispatching on \code{session}; the default method
+#' (signature \code{"ANY"}) sends the message through a shiny session.
+#'
+#' The function's return value decides the popover: \code{undefined} or
+#' \code{true} shows the igv.js default popover, a string is used as the
+#' popover HTML, anything else (e.g. \code{false}) suppresses the popover.
+#'
+#' The function runs in the page with the page's privileges, like
+#' \code{htmlwidgets::JS()}: its body must come from the app author and
+#' never be built from end-user input. Compiling it with
+#' \code{new Function} needs a Content-Security-Policy that allows
+#' \code{unsafe-eval}. The function is stored on the widget's container
+#' element, so it survives a re-render of the same widget. An error thrown
+#' inside it is logged to the browser console and the default popover is
+#' shown.
+#'
+#' @return nothing
+#'
+#' @examples
+#' if (interactive()) {
+#'   # inside a shiny server function, with an igvShiny output "igvShiny_0":
+#'   # setTrackClickFunction(session, "igvShiny_0",
+#'   #                       list(arguments = "track, popoverData",
+#'   #                            body = "return '<b>' + track.name + '</b>';"))
+#'   # back to the default popover:
+#'   # setTrackClickFunction(session, "igvShiny_0", NULL)
+#' }
+#'
+#' @keywords igvShiny
+#' @export
+setGeneric("setTrackClickFunction", signature = "session",
+           function(session, id, javascriptFunction) {
+             standardGeneric("setTrackClickFunction")
+           })
+
+#' @rdname setTrackClickFunction
+#' @export
+setMethod("setTrackClickFunction", "ANY",
+          function(session, id, javascriptFunction) {
+  checkmate::assert_string(id)
+  fnArguments <- NULL
+  fnBody <- NULL
+  if (!is.null(javascriptFunction)) {
+    checkmate::assert_list(javascriptFunction, len = 2L, names = "named")
+    checkmate::assert_names(names(javascriptFunction),
+                            permutation.of = c("arguments", "body"))
+    checkmate::assert_string(javascriptFunction$arguments)
+    checkmate::assert_string(javascriptFunction$body, min.chars = 1L)
+    fnArguments <- javascriptFunction$arguments
+    fnBody <- javascriptFunction$body
+  }
+  session$sendCustomMessage("setTrackClickFunction",
+                            list(elementID = id, arguments = fnArguments,
+                                 body = fnBody))
+}) # setTrackClickFunction
+
+#-------------------------------------------------------------------------------
 #' remove only those tracks explicitly added by your app
 #'
 #' @description remove only those tracks explicitly added by your app.

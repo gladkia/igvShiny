@@ -1,10 +1,11 @@
-# The six M2 stage 5 senders are S4 generics on session, like the region and
-# track functions before them, so igvR can add methods for its own class.
-# The default "ANY" method sends the message a browser-free test can inspect.
+# The M2 senders (stage 5 and the stage 6a track-click hook) are S4 generics
+# on session, like the region and track functions before them, so igvR can
+# add methods for its own class. The default "ANY" method sends the message
+# a browser-free test can inspect.
 
-test_that("the six M2 functions are S4 generics with an ANY method", {
+test_that("the M2 functions are S4 generics with an ANY method", {
   for (f in c("getTrackNames", "zoomIn", "zoomOut", "setTrackHeight",
-              "showTrackLabels", "saveToSVG")) {
+              "showTrackLabels", "saveToSVG", "setTrackClickFunction")) {
     expect_true(methods::isGeneric(f, where = asNamespace("igvShiny")))
     expect_true(methods::existsMethod(f, "ANY",
                                       where = asNamespace("igvShiny")))
@@ -16,6 +17,8 @@ test_that("the six M2 functions are S4 generics with an ANY method", {
                c("session", "id", "trackName", "newHeight"))
   expect_named(formals(showTrackLabels), c("session", "id", "newState"))
   expect_named(formals(saveToSVG), c("session", "id", "requestId"))
+  expect_named(formals(setTrackClickFunction),
+               c("session", "id", "javascriptFunction"))
 })
 
 test_that("the senders send the right message", {
@@ -55,6 +58,26 @@ test_that("the senders send the right message", {
   saveToSVG(session, "igvShiny_0", requestId = "svg-9")
   expect_equal(last_message(session, "saveToSVG"),
                list(elementID = "igvShiny_0", requestId = "svg-9"))
+
+  setTrackClickFunction(session, "igvShiny_0",
+                        list(arguments = "track, popoverData",
+                             body = "return false;"))
+  expect_equal(last_message(session, "setTrackClickFunction"),
+               list(elementID = "igvShiny_0",
+                    arguments = "track, popoverData",
+                    body = "return false;"))
+  # the list names may come in any order
+  setTrackClickFunction(session, "igvShiny_0",
+                        list(body = "return true;",
+                             arguments = "track, popoverData"))
+  expect_equal(last_message(session, "setTrackClickFunction"),
+               list(elementID = "igvShiny_0",
+                    arguments = "track, popoverData",
+                    body = "return true;"))
+  # NULL removes the function: nulls on the wire
+  setTrackClickFunction(session, "igvShiny_0", NULL)
+  expect_equal(last_message(session, "setTrackClickFunction"),
+               list(elementID = "igvShiny_0", arguments = NULL, body = NULL))
   end_session(session)
 })
 
@@ -86,6 +109,38 @@ test_that("argument validation rejects bad input before anything is sent", {
 
   expect_error(saveToSVG(session, "igvShiny_0", requestId = list(1)))
   expect_error(saveToSVG(session, "igvShiny_0", requestId = Inf))
+
+  # missing body
+  expect_error(setTrackClickFunction(session, "igvShiny_0",
+                                     list(arguments = "track")))
+  # an extra name
+  expect_error(setTrackClickFunction(session, "igvShiny_0",
+                                     list(arguments = "a", body = "b",
+                                          extra = "c")))
+  # a non-string body
+  expect_error(setTrackClickFunction(session, "igvShiny_0",
+                                     list(arguments = "a", body = 42)))
+  # NA
+  expect_error(setTrackClickFunction(session, "igvShiny_0",
+                                     list(arguments = "a",
+                                          body = NA_character_)))
+  expect_error(setTrackClickFunction(session, "igvShiny_0",
+                                     list(arguments = NA_character_,
+                                          body = "return false;")))
+  # an empty body would compile to a silent no-op
+  expect_error(setTrackClickFunction(session, "igvShiny_0",
+                                     list(arguments = "a", body = "")))
+  # an unnamed list
+  expect_error(setTrackClickFunction(session, "igvShiny_0",
+                                     list("a", "b")))
+  # wrong names
+  expect_error(setTrackClickFunction(session, "igvShiny_0",
+                                     list(args = "a", body = "b")))
+  # not a list at all
+  expect_error(setTrackClickFunction(session, "igvShiny_0", "return false;"))
+  # a missing id
+  expect_error(setTrackClickFunction(session,
+                                     javascriptFunction = NULL))
   expect_length(sent_messages(session), 0L)
   end_session(session)
 })
@@ -114,9 +169,12 @@ test_that("a method for a new S4 class dispatches; the default still works", {
   methods::setMethod("saveToSVG", "dummyIgvM2",
                      function(session, id, requestId = NULL) "<svg/>",
                      where = globalenv())
+  methods::setMethod("setTrackClickFunction", "dummyIgvM2",
+                     function(session, id, javascriptFunction) "dummy-click",
+                     where = globalenv())
   on.exit({
     for (f in c("getTrackNames", "zoomIn", "zoomOut", "setTrackHeight",
-                "showTrackLabels", "saveToSVG")) {
+                "showTrackLabels", "saveToSVG", "setTrackClickFunction")) {
       methods::removeMethod(f, "dummyIgvM2", where = globalenv())
     }
   }, add = TRUE, after = FALSE)
@@ -129,6 +187,7 @@ test_that("a method for a new S4 class dispatches; the default still works", {
   expect_identical(get("height", envir = igv@calls), 120)
   expect_identical(showTrackLabels(igv, "w", TRUE), "dummy-labels")
   expect_identical(saveToSVG(igv), "<svg/>")
+  expect_identical(setTrackClickFunction(igv, "w", NULL), "dummy-click")
 
   # the default method is untouched for a session
   session <- fake_session()
@@ -147,12 +206,13 @@ test_that("the default methods work through a module's session_proxy", {
       setTrackHeight(session, session$ns("igvShiny_0"), "t", 90)
       showTrackLabels(session, session$ns("igvShiny_0"), TRUE)
       saveToSVG(session, session$ns("igvShiny_0"))
+      setTrackClickFunction(session, session$ns("igvShiny_0"), NULL)
     })
   }
   shiny::testServer(module, args = list(id = "mod"), {
     expect_s3_class(session, "session_proxy")
     for (f in c("getTrackNames", "zoomIn", "zoomOut", "setTrackHeight",
-                "showTrackLabels", "saveToSVG")) {
+                "showTrackLabels", "saveToSVG", "setTrackClickFunction")) {
       defined <- methods::selectMethod(f, class(session))@defined
       expect_identical(as.character(defined), "ANY")
     }
@@ -164,6 +224,8 @@ test_that("the default methods work through a module's session_proxy", {
     expect_no_error(showTrackLabels(session, session$ns("igvShiny_0"), FALSE))
     expect_no_error(saveToSVG(session, session$ns("igvShiny_0"),
                               requestId = "s"))
+    expect_no_error(setTrackClickFunction(session, session$ns("igvShiny_0"),
+                                          NULL))
   })
 })
 
@@ -235,5 +297,58 @@ test_that("the JS handlers wait for loads, echo requestId, and never throw", {
 
   # Shiny's dispatcher awaits a returned promise: every handler must give
   # it undefined, on every path
+  expect_true(res$returnsUndefined)
+})
+
+test_that("the trackclick hook decides the popover and survives a re-render", {
+  skip_if_not(nzchar(Sys.which("node")), "Node.js not available")
+  binding <- system.file("htmlwidgets", "igvShiny.js", package = "igvShiny")
+  harness <- test_path("helper-js-harness.js")
+  out <- system2(Sys.which("node"),
+                 args = c(shQuote(harness), shQuote(binding), "track-click"),
+                 stdout = TRUE)
+  res <- jsonlite::fromJSON(paste(out, collapse = "\n"),
+                            simplifyVector = FALSE)$trackClick
+
+  # sent before the browser is ready: queued, applied by
+  # flushPendingMessages, not compiled early
+  expect_true(res$storedBeforeReady)
+  expect_identical(res$storedAfterReady, "function")
+  expect_identical(res$queuedResult, "queued:genes")
+
+  # no function: undefined (default popover), both trackClick inputs set
+  expect_identical(res$nullResult, "undefined")
+  expect_identical(lapply(res$nullInputs, `[[`, "key"),
+                   list("trackClick", "trackClick"))
+  expect_identical(res$nullInputs[[1]]$value,
+                   list(list(name = "score", value = 42L)))
+
+  # a string return becomes the popover HTML; the inputs still fire
+  expect_identical(res$stringResult, "<b>x</b>")
+  expect_identical(lapply(res$stringInputs, `[[`, "key"),
+                   list("trackClick", "trackClick"))
+  # false suppresses the popover
+  expect_false(res$falseResult)
+
+  # a function that throws: default popover, one console.error
+  expect_identical(res$throwResult, "undefined")
+  expect_length(res$throwErrors, 1L)
+  expect_match(res$throwErrors[[1]], "trackClick function failed",
+               fixed = TRUE)
+
+  # a body with a syntax error: stored null, default popover, one
+  # console.error at compile time
+  expect_identical(res$syntaxStored, "null")
+  expect_identical(res$syntaxResult, "undefined")
+  expect_length(res$syntaxErrors, 1L)
+  expect_match(res$syntaxErrors[[1]], "setTrackClickFunction", fixed = TRUE)
+
+  # a re-render of the same container keeps the function
+  expect_identical(res$rerenderResult, "kept")
+  # a NULL message removes it: back to the default popover
+  expect_identical(res$removedStored, "null")
+  expect_identical(res$removedResult, "undefined")
+
+  # Shiny never gets a promise from the handler
   expect_true(res$returnsUndefined)
 })
