@@ -310,8 +310,7 @@ test_that("the trackclick hook decides the popover and survives a re-render", {
   res <- jsonlite::fromJSON(paste(out, collapse = "\n"),
                             simplifyVector = FALSE)$trackClick
 
-  # sent before the browser is ready: queued, applied by
-  # flushPendingMessages, not compiled early
+  # sent before the browser is ready: applied to the container at once
   expect_true(res$storedBeforeReady)
   expect_identical(res$storedAfterReady, "function")
   expect_identical(res$queuedResult, "queued:genes")
@@ -348,6 +347,10 @@ test_that("the trackclick hook decides the popover and survives a re-render", {
   # a NULL message removes it: back to the default popover
   expect_identical(res$removedStored, "null")
   expect_identical(res$removedResult, "undefined")
+  # a NULL reset sent between two overlapping re-renders is not dropped
+  expect_identical(res$resetAcrossRendersResult, "undefined")
+  # a message for a container that does not exist yet is applied later
+  expect_identical(res$lateResult, "late")
 
   # Shiny never gets a promise from the handler
   expect_true(res$returnsUndefined)
