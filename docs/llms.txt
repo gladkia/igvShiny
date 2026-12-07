@@ -125,6 +125,8 @@ Arkadiusz Gladki.
   : draw the igv genome browser element
 - [`saveToSVG()`](https://gladkia.github.io/igvShiny/reference/saveToSVG.md)
   : export the current browser view as an SVG string
+- [`setTrackClickFunction()`](https://gladkia.github.io/igvShiny/reference/setTrackClickFunction.md)
+  : replace the igv.js feature-click popover with a JavaScript function
 - [`setTrackHeight()`](https://gladkia.github.io/igvShiny/reference/setTrackHeight.md)
   : set the height of the named track(s)
 - [`showGenomicRegion()`](https://gladkia.github.io/igvShiny/reference/showGenomicRegion.md)
