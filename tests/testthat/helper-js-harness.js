@@ -840,9 +840,9 @@ function runHarness(jsPath, scenario) {
          // Only on request: setTrackClickFunction and the first trackclick
          // handler. igv.js uses that handler's return value: undefined ->
          // default popover, string -> popover HTML, false -> no popover.
-         // The function lives on the container element, so it survives a
-         // re-render; it is applied as soon as the container exists, even
-         // before the browser is ready (not through the browser's queue).
+         // The function is stored per element id, so it survives a
+         // re-render; it is applied at once, never queued, even before the
+         // container or the browser exists, and the last message wins.
          pend.length = 0;
          inputs.length = 0;
          errors.length = 0;
@@ -856,11 +856,11 @@ function runHarness(jsPath, scenario) {
             elementID: 'igv1', arguments: 'track, popoverData',
             body: 'return "queued:" + track.name;'
          }));
-         const storedBeforeReady = typeof el.igvTrackClickFunction === 'function';
+         const storedBeforeReady = typeof igvTrackClickFunctions['igv1'] === 'function';
          pend[0].res(b);
          await tick(); await tick();
          const fire = () => b.handlers.trackclick(track, popoverData);
-         const storedAfterReady = typeof el.igvTrackClickFunction;
+         const storedAfterReady = typeof igvTrackClickFunctions['igv1'];
          const queuedResult = fire();
          inputs.length = 0;
          // no function: undefined (default popover), both trackClick
@@ -898,7 +898,7 @@ function runHarness(jsPath, scenario) {
             elementID: 'igv1', arguments: 'track, popoverData',
             body: 'return {'
          }));
-         const syntaxStored = el.igvTrackClickFunction;
+         const syntaxStored = igvTrackClickFunctions['igv1'];
          const syntaxResult = fire();
          const syntaxErrors = errors.slice();
          // NULL removes the function: back to the default popover
@@ -917,7 +917,7 @@ function runHarness(jsPath, scenario) {
          returns.push(handlers.setTrackClickFunction({
             elementID: 'igv1', arguments: null, body: null
          }));
-         const removedStored = el.igvTrackClickFunction;
+         const removedStored = igvTrackClickFunctions['igv1'];
          const removedResult = b2.handlers.trackclick(track, popoverData);
          // NULL sent while one re-render is pending and a second starts
          // before the first resolves: the reset must not be dropped with
@@ -938,8 +938,8 @@ function runHarness(jsPath, scenario) {
          pend[1].res(b4);
          await tick(); await tick();
          const resetAcrossRendersResult = b4.handlers.trackclick(track, popoverData);
-         // a message for a container that does not exist yet is queued and
-         // applied when that widget's browser is ready
+         // a message for a container that does not exist yet still applies
+         // once that widget's browser is ready
          const elLate = makeElement('igv3');
          returns.push(handlers.setTrackClickFunction({
             elementID: 'igv3', arguments: 'track, popoverData',
@@ -954,6 +954,43 @@ function runHarness(jsPath, scenario) {
          pend[0].res(b5);
          await tick(); await tick();
          const lateResult = b5.handlers.trackclick(track, popoverData);
+         // Codex r2 P1: a function sent before the container exists, then a
+         // NULL reset while createBrowser is pending: the reset wins
+         const elReset = makeElement('igv4');
+         returns.push(handlers.setTrackClickFunction({
+            elementID: 'igv4', arguments: 'track, popoverData',
+            body: 'return "old";'
+         }));
+         global.document.getElementById = (id) => (id === 'igv4' ? elReset :
+            id === 'igv3' ? elLate : prevGetEl(id));
+         const wReset = factory(elReset, 500, 300);
+         pend.length = 0;
+         wReset.renderValue(opts('hg38'));
+         returns.push(handlers.setTrackClickFunction({
+            elementID: 'igv4', arguments: null, body: null
+         }));
+         const b6 = mkBrowser('hg38');
+         pend[0].res(b6);
+         await tick(); await tick();
+         const earlyThenResetResult = b6.handlers.trackclick(track, popoverData);
+         // Codex r2 P2: a function sent before the container exists, then
+         // two renders before either browser resolves: the function stays
+         const elTwice = makeElement('igv5');
+         returns.push(handlers.setTrackClickFunction({
+            elementID: 'igv5', arguments: 'track, popoverData',
+            body: 'return "twice";'
+         }));
+         global.document.getElementById = (id) => (id === 'igv5' ? elTwice : prevGetEl(id));
+         const wTwice = factory(elTwice, 500, 300);
+         pend.length = 0;
+         wTwice.renderValue(opts('hg38'));
+         wTwice.renderValue(opts('mm10'));
+         const b7 = mkBrowser('hg38');
+         const b8 = mkBrowser('mm10');
+         pend[0].res(b7);
+         pend[1].res(b8);
+         await tick(); await tick();
+         const earlyTwoRendersResult = b8.handlers.trackclick(track, popoverData);
          global.document.getElementById = prevGetEl;
          results.trackClick = {
             storedBeforeReady: storedBeforeReady,
@@ -975,6 +1012,9 @@ function runHarness(jsPath, scenario) {
             resetAcrossRendersResult: resetAcrossRendersResult === undefined ?
                'undefined' : resetAcrossRendersResult,
             lateResult: lateResult,
+            earlyThenResetResult: earlyThenResetResult === undefined ?
+               'undefined' : earlyThenResetResult,
+            earlyTwoRendersResult: earlyTwoRendersResult,
             returnsUndefined: returns.every((x) => x === undefined)
          };
       }

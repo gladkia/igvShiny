@@ -349,8 +349,12 @@ test_that("the trackclick hook decides the popover and survives a re-render", {
   expect_identical(res$removedResult, "undefined")
   # a NULL reset sent between two overlapping re-renders is not dropped
   expect_identical(res$resetAcrossRendersResult, "undefined")
-  # a message for a container that does not exist yet is applied later
+  # a message for a container that does not exist yet still applies
   expect_identical(res$lateResult, "late")
+  # sent before the container exists, then a NULL reset: the reset wins
+  expect_identical(res$earlyThenResetResult, "undefined")
+  # sent before the container exists, then two overlapping renders: kept
+  expect_identical(res$earlyTwoRendersResult, "twice")
 
   # Shiny never gets a promise from the handler
   expect_true(res$returnsUndefined)

@@ -901,8 +901,9 @@ setMethod("saveToSVG", "ANY", function(session, id, requestId = NULL) {
 #' \code{htmlwidgets::JS()}: its body must come from the app author and
 #' never be built from end-user input. Compiling it with
 #' \code{new Function} needs a Content-Security-Policy that allows
-#' \code{unsafe-eval}. The function is stored on the widget's container
-#' element, so it survives a re-render of the same widget. An error thrown
+#' \code{unsafe-eval}. The function is stored per widget id in the page, so
+#' it survives a re-render of the same widget, and the last call always
+#' wins, also when it is sent before the widget is drawn. An error thrown
 #' inside it is logged to the browser console and the default popover is
 #' shown.
 #'

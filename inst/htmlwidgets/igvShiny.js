@@ -38,6 +38,8 @@ var igvPendingMessages = {};
 // replyGenomicRegion). Declared here, before any handler is registered:
 // igvR's shim replays buffered messages as soon as a handler registers.
 var igvRegionRequests = {};
+// setTrackClickFunction's compiled functions, per element id (see there).
+var igvTrackClickFunctions = {};
 
 // Track loads and removals run one after another per igv browser (#208):
 // each load handler returns igv.js's loadTrack() promise, and while one is
@@ -363,11 +365,10 @@ HTMLWidgets.widget({
                    // igv.js uses only the FIRST trackclick handler's return
                    // value, and this is that handler: a custom popover
                    // function must run here, not in a second handler.
-                   // Stored on the container element (not the browser) by
+                   // Stored per element id (not on the browser) by
                    // setTrackClickFunction, so it survives a re-render.
                    // undefined keeps the igv.js default popover.
-                   var container = document.getElementById(htmlContainerID);
-                   var fn = container ? container.igvTrackClickFunction : null;
+                   var fn = igvTrackClickFunctions[htmlContainerID];
                    if (fn) {
                       try {
                          return fn(track, popoverData);
@@ -1537,49 +1538,31 @@ addBrowserMessageHandler("saveToSVG",
 ); // saveToSVG
 //------------------------------------------------------------------------------------------------------------------------
 // setTrackClickFunction: compile the caller's function text with
-// new Function(arguments, body) and store it on the CONTAINER element, not
-// the browser, so it survives a re-render of the same widget. The existing
-// trackclick handler (the first one, whose return value igv.js uses) calls
-// it. null arguments/body removes the function (default popover). A syntax
-// error is logged and stores null rather than breaking the handler.
-// Not registered through addBrowserMessageHandler: the function belongs to
-// the container, not the browser, so it is applied as soon as the container
-// exists. Queued with the browser's messages it was tagged with the render
-// in progress, and a second re-render dropped it: a NULL reset was lost and
-// the old function stayed. Only a message for a container that does not
-// exist yet is queued, untagged, so flushPendingMessages always applies it.
+// new Function(arguments, body) and store it per element id in
+// igvTrackClickFunctions, not on the browser or the container, so it
+// survives a re-render. The existing trackclick handler (the first one,
+// whose return value igv.js uses) calls it. null arguments/body removes the
+// function (default popover). A syntax error is logged and stores null.
+// Applied at once, never queued: it needs neither the browser nor the
+// container, and the last message always wins. (Queued with the browser's
+// messages it was tagged with a render and dropped by a later one, and an
+// older queued function could undo a newer NULL reset.)
 // Shiny gets undefined, never a promise.
-function applyTrackClickFunction(message) {
-   var container = document.getElementById(message.elementID);
-   if (!container) return;
-   if (message.arguments === null || message.arguments === undefined ||
-       message.body === null || message.body === undefined) {
-      container.igvTrackClickFunction = null;
-      return;
-   }
-   try {
-      container.igvTrackClickFunction = new Function(message.arguments, message.body);
-   } catch (e) {
-      console.error("igvShiny: setTrackClickFunction could not compile the function", e);
-      container.igvTrackClickFunction = null;
-   }
-}
-
 Shiny.addCustomMessageHandler("setTrackClickFunction",
 
    function(message){
-      if (document.getElementById(message.elementID)) {
-         applyTrackClickFunction(message);
+      var id = message.elementID;
+      if (message.arguments === null || message.arguments === undefined ||
+          message.body === null || message.body === undefined) {
+         igvTrackClickFunctions[id] = null;
          return undefined;
       }
-      var queue = igvPendingMessages[message.elementID] || [];
-      queue.push({
-         name: "setTrackClickFunction",
-         container: null,
-         renderId: 0,
-         run: function() { applyTrackClickFunction(message); }
-      });
-      igvPendingMessages[message.elementID] = queue;
+      try {
+         igvTrackClickFunctions[id] = new Function(message.arguments, message.body);
+      } catch (e) {
+         console.error("igvShiny: setTrackClickFunction could not compile the function", e);
+         igvTrackClickFunctions[id] = null;
+      }
       return undefined;
    }
 
