@@ -992,6 +992,18 @@ function runHarness(jsPath, scenario) {
          await tick(); await tick();
          const earlyTwoRendersResult = b8.handlers.trackclick(track, popoverData);
          global.document.getElementById = prevGetEl;
+         // Codex r3 P1: element ids are plain keys; "__proto__" must not
+         // change the map's prototype and break the output named "name"
+         returns.push(handlers.setTrackClickFunction({
+            elementID: '__proto__', arguments: 'track, popoverData',
+            body: 'return "proto";'
+         }));
+         returns.push(handlers.setTrackClickFunction({
+            elementID: 'name', arguments: 'track, popoverData',
+            body: 'return "named";'
+         }));
+         const protoKeyResult = typeof igvTrackClickFunctions['name'] === 'function' ?
+            igvTrackClickFunctions['name'](track, popoverData) : 'not a function';
          results.trackClick = {
             storedBeforeReady: storedBeforeReady,
             storedAfterReady: storedAfterReady,
@@ -1015,6 +1027,7 @@ function runHarness(jsPath, scenario) {
             earlyThenResetResult: earlyThenResetResult === undefined ?
                'undefined' : earlyThenResetResult,
             earlyTwoRendersResult: earlyTwoRendersResult,
+            protoKeyResult: protoKeyResult,
             returnsUndefined: returns.every((x) => x === undefined)
          };
       }

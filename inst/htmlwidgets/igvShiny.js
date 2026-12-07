@@ -39,7 +39,8 @@ var igvPendingMessages = {};
 // igvR's shim replays buffered messages as soon as a handler registers.
 var igvRegionRequests = {};
 // setTrackClickFunction's compiled functions, per element id (see there).
-var igvTrackClickFunctions = {};
+// No prototype: an element id such as "__proto__" or "name" is a plain key.
+var igvTrackClickFunctions = Object.create(null);
 
 // Track loads and removals run one after another per igv browser (#208):
 // each load handler returns igv.js's loadTrack() promise, and while one is

@@ -355,6 +355,8 @@ test_that("the trackclick hook decides the popover and survives a re-render", {
   expect_identical(res$earlyThenResetResult, "undefined")
   # sent before the container exists, then two overlapping renders: kept
   expect_identical(res$earlyTwoRendersResult, "twice")
+  # element ids are plain keys: "__proto__" does not break "name"
+  expect_identical(res$protoKeyResult, "named")
 
   # Shiny never gets a promise from the handler
   expect_true(res$returnsUndefined)
