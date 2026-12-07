@@ -31,7 +31,7 @@ track
 #> GWASTrack object
 #>   trackName:  gwas 5k
 #>   dataMode:   local.url
-#>   url:        /tmp/RtmpOLHVmy/tracks/file1f097e2d17a0.gwas
+#>   url:        /tmp/Rtmp0A8Ybx/tracks/file1cc434096f23.gwas
 #>   columns:    chrom=12 pos=13 pval=28
 #>   trackHeight: 50 
 #>   autoscale:  TRUE
