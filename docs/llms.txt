@@ -23,6 +23,10 @@ igvShiny demo — hg38 BAM and CRAM alignment tracks over the APP region
 on chr21 shown as stacked panels in the embedded IGV browser, alongside
 the bslib control sidebar
 
+To drive the same widget from the R console instead of a Shiny app, see
+[igvR](https://github.com/gladkia/igvR#demo) — its README has a short
+video.
+
 ## Installation
 
 Release version from
