@@ -1648,8 +1648,16 @@ setMethod(".trackPayload", "BedpeInteractionsTrack",
 setMethod("loadTrack", "GenomicAlignmentTrack",
           function(session, id, track, deleteTracksOfSameName = TRUE,
                    trackConfig = list(), validateReference = TRUE) {
-  .sendTrack(session, id, track, "loadBamTrackFromLocalData", ".bam",
-             deleteTracksOfSameName, trackConfig, validateReference)
+  # served with Range like loadBamTrackFromLocalData, not from tracks/ (#216)
+  options <- list(color = track@color,
+                  visibilityWindow = track@visibilityWindow)
+  cfg <- .alignmentConfig(options, trackConfig)
+  loadBamTrackFromLocalData(session, id, track@trackName, track@alignment,
+                            deleteTracksOfSameName = deleteTracksOfSameName,
+                            displayMode = cfg$displayMode,
+                            trackConfig = cfg$trackConfig,
+                            validateReference = validateReference,
+                            trackHeight = track@height)
 })
 
 #' @rdname loadTrack

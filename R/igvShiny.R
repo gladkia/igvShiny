@@ -2047,24 +2047,20 @@ loadBamTrackFromLocalData <-
 
     fpath <- .trackFile(session, ".bam")
     # rtracklayer indexes the bam it writes, next to it and under a name we
-    # never see; it is served alongside, so it goes at session end too
+    # never see; it goes at session end too
     .registerTrackFile(session, paste0(fpath, ".bai"))
+    .bamLocalDataTrackPayload(trackName, data, path = fpath)
 
-    payload <- .bamLocalDataTrackPayload(trackName, data,
-                                         path = fpath,
-                                         displayMode = displayMode,
-                                         trackHeight = trackHeight,
-                                         trackConfig = trackConfig)
-
-    state[["userAddedTracks"]] <-
-      unique(c(state[["userAddedTracks"]], trackName))
-
-    if (deleteTracksOfSameName) {
-      removeTracksByName(session, id, trackName)
-    }
-
-    msg.to.igv <- c(list(elementID = id), payload$config)
-    session$sendCustomMessage("loadBamTrackFromLocalData", msg.to.igv)
+    # igv.js reads a bam in ranges: serve the written bam and its index
+    # like a local file (206), not from tracks/, which answers every
+    # range request with the whole file (#216, as #183 for local files)
+    loadBamTrackFromLocalFile(session, id, trackName,
+                              bamFile = fpath,
+                              deleteTracksOfSameName = deleteTracksOfSameName,
+                              displayMode = displayMode,
+                              trackConfig = trackConfig,
+                              validateReference = FALSE,
+                              trackHeight = trackHeight)
 
   } # loadBamTrackFromLocalData
 
@@ -2172,7 +2168,8 @@ loadBamTrackFromLocalFile <-
            trackConfig = list(),
            validateReference = TRUE,
            trackHeight = NULL) {
-    checkmate::assert_multi_class(session, c("ShinySession", "environment"))
+    checkmate::assert_multi_class(session, c("ShinySession", "session_proxy",
+                                             "environment"))
     checkmate::assert_string(id)
     checkmate::assert_string(trackName)
     checkmate::assert_file_exists(bamFile, access = "r")

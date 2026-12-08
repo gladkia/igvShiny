@@ -528,3 +528,18 @@ test_that("serveLocalFile accepts a module session proxy", {
     })
   }, {})
 })
+
+test_that("serveLocalFile leaves the user's RNG stream untouched (igvR#74)", {
+  f <- tempfile(fileext = ".bam")
+  on.exit(unlink(f), add = TRUE)
+  writeBin(as.raw(1:10), f)
+  session <- fake_session()
+  set.seed(1)
+  expected <- runif(3)
+  set.seed(1)
+  u1 <- serveLocalFile(session, f)
+  u2 <- serveLocalFile(session, f)
+  expect_identical(runif(3), expected)
+  # two registrations of one file still get distinct names
+  expect_false(identical(u1, u2))
+})

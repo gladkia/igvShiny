@@ -117,14 +117,17 @@ test_that("a GenomicAlignmentTrack writes a bam and is sent like local data", {
 
   session <- fake_session()
   loadTrack(session, STAGE4_ID, track, validateReference = FALSE)
-  msg <- last_message(session, "loadBamTrackFromLocalData")
-  served <- file.path(get_tracks_dir(), basename(msg$bamDataFilepath))
-  expect_true(file.exists(served))
-  expect_true(file.exists(paste0(served, ".bai")))
+  # served with Range like loadBamTrackFromLocalData, not from tracks/ (#216)
+  msg <- last_message(session, "loadBamTrackFromURL")
+  expect_identical(msg$trackName, "reads")
+  expect_identical(msg$height, 120)
+  expect_identical(msg$color, "gray")
+  served <- vapply(session$registeredDataObjs, `[[`, "", "data")
+  expect_length(served, 2L)
+  expect_true(all(file.exists(served)))
   # the bam and the index rtracklayer wrote next to it go at session end
   end_session(session)
-  expect_false(file.exists(served))
-  expect_false(file.exists(paste0(served, ".bai")))
+  expect_false(any(file.exists(served)))
 })
 
 test_that("a VariantTrack from a VCF is sent like loadVcfTrack, plus colors", {
