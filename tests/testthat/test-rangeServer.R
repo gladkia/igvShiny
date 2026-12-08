@@ -534,7 +534,7 @@ test_that("loadBamTrackFromLocalFile accepts a module session proxy", {
   # MockShinySession$registerDataObj returns NULL, which the URL loader
   # rejects; stub the URL so the loader's own session guard is what's tested
   local_mocked_bindings(serveLocalFile = function(session, path) {
-    paste0("session/x/dataobj/", basename(path))
+    file.path("session", "x", "dataobj", basename(path))
   })
   shiny::testServer(function(input, output, session) {
     shiny::moduleServer("m", function(input, output, session) {
