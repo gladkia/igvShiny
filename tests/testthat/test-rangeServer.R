@@ -529,6 +529,24 @@ test_that("serveLocalFile accepts a module session proxy", {
   }, {})
 })
 
+test_that("loadBamTrackFromLocalFile accepts a module session proxy", {
+  bam <- system.file(package = "igvShiny", "extdata", "tumor.bam")
+  # MockShinySession$registerDataObj returns NULL, which the URL loader
+  # rejects; stub the URL so the loader's own session guard is what's tested
+  local_mocked_bindings(serveLocalFile = function(session, path) {
+    paste0("session/x/dataobj/", basename(path))
+  })
+  shiny::testServer(function(input, output, session) {
+    shiny::moduleServer("m", function(input, output, session) {
+      expect_s3_class(session, "session_proxy")
+      expect_no_error(loadBamTrackFromLocalFile(
+        session, session$ns("igv"), "bam", bam,
+        validateReference = FALSE
+      ))
+    })
+  }, {})
+})
+
 test_that("serveLocalFile leaves the user's RNG stream untouched (igvR#74)", {
   f <- tempfile(fileext = ".bam")
   on.exit(unlink(f), add = TRUE)
