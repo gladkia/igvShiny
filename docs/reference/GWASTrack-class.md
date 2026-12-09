@@ -92,25 +92,26 @@ track <-
     pval.col = 28
   )
 getUrl(track)
-#> [1] "/tmp/RtmpCreZYY/tracks/file1db868feeb8.gwas"
+#> [1] "/tmp/RtmpLkvzHY/tracks/file1da0113fda32.gwas"
 
 # a remote gwas file: the constructor checks that the url resolves, so this
 # block reaches the network and stays out of R CMD check
 # \donttest{
-url <- "https://gladki.pl/igvShiny/gwas_sample.tsv.gz"
+# GWAS Catalog layout, as shipped with the igv.js demo data
+url <- "https://raw.githubusercontent.com/igvteam/igv-data/refs/heads/main/data/demo/gwas_sample.tsv.gz"
 track <- GWASTrack(
   "remote url gwas",
   url,
-  chrom.col = 3,
-  pos.col = 4,
-  pval.col = 10,
+  chrom.col = 12,
+  pos.col = 13,
+  pval.col = 28,
   autoscale = FALSE,
   minY = 0,
   maxY = 300,
   trackHeight = 100
 )
 getUrl(track)
-#> [1] "https://gladki.pl/igvShiny/gwas_sample.tsv.gz"
+#> [1] "https://raw.githubusercontent.com/igvteam/igv-data/refs/heads/main/data/demo/gwas_sample.tsv.gz"
 # }
 
 # colors picked per chromosome, with "*" covering the rest

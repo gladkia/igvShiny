@@ -389,7 +389,8 @@ send a `HEAD` request to every URL, so this chunk is shown rather than
 run — building the vignette stays offline:
 
 \
-`base_url`` ``<-`` ``"https://gladki.pl/igvr/testFiles"`\
+`# the package's own inst/extdata files, served by GitHub at a fixed commit`\
+`base_url`` ``<-`` ``"https://raw.githubusercontent.com/gladkia/igvShiny/e968e3bb3e9feffd32db9f3cfa61b9b29557c073/inst/extdata"`\
 \
 `remoteOptions`` ``<-`` `[`parseAndValidateGenomeSpec`](https://gladkia.github.io/igvShiny/reference/parseAndValidateGenomeSpec.md)`(`\
 `    genomeName ``=`` ``"ribosomal RNA gene"``,`\
@@ -466,7 +467,7 @@ reports the directory in use.
 `#> [8] base     `\
 `#> `\
 `#> other attached packages:`\
-`#> [1] igvShiny_1.11.8      shiny_1.15.0         GenomicRanges_1.67.0`\
+`#> [1] igvShiny_1.11.9      shiny_1.15.0         GenomicRanges_1.67.0`\
 `#> [4] Seqinfo_1.5.0        IRanges_2.49.0       S4Vectors_0.53.1    `\
 `#> [7] BiocGenerics_0.61.1  generics_0.1.4       BiocStyle_2.43.0    `\
 `#> `\

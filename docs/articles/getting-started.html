@@ -19,7 +19,7 @@
 
     <a class="navbar-brand me-2" href="../index.html">igvShiny</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">1.11.8</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">1.11.9</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -463,7 +463,8 @@ the app runs somewhere other than your laptop.
 request to every URL, so this chunk is shown rather than run — building
 the vignette stays offline:</p>
 <div class="sourceCode" id="cb13"><pre class="downlit sourceCode r">
-<code class="sourceCode R"><span><span class="va">base_url</span> <span class="op">&lt;-</span> <span class="st">"https://gladki.pl/igvr/testFiles"</span></span>
+<code class="sourceCode R"><span><span class="co"># the package's own inst/extdata files, served by GitHub at a fixed commit</span></span>
+<span><span class="va">base_url</span> <span class="op">&lt;-</span> <span class="st">"https://raw.githubusercontent.com/gladkia/igvShiny/e968e3bb3e9feffd32db9f3cfa61b9b29557c073/inst/extdata"</span></span>
 <span></span>
 <span><span class="va">remoteOptions</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/parseAndValidateGenomeSpec.html">parseAndValidateGenomeSpec</a></span><span class="op">(</span></span>
 <span>    genomeName <span class="op">=</span> <span class="st">"ribosomal RNA gene"</span>,</span>
@@ -546,7 +547,7 @@ option this package passes through but does not document itself</li>
 <span><span class="co">#&gt; [8] base     </span></span>
 <span><span class="co">#&gt; </span></span>
 <span><span class="co">#&gt; other attached packages:</span></span>
-<span><span class="co">#&gt; [1] igvShiny_1.11.8      shiny_1.15.0         GenomicRanges_1.67.0</span></span>
+<span><span class="co">#&gt; [1] igvShiny_1.11.9      shiny_1.15.0         GenomicRanges_1.67.0</span></span>
 <span><span class="co">#&gt; [4] Seqinfo_1.5.0        IRanges_2.49.0       S4Vectors_0.53.1    </span></span>
 <span><span class="co">#&gt; [7] BiocGenerics_0.61.1  generics_0.1.4       BiocStyle_2.43.0    </span></span>
 <span><span class="co">#&gt; </span></span>
