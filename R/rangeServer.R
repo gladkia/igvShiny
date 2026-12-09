@@ -122,6 +122,9 @@
   )
 } # .serveFileWithHttpRange
 
+# counter behind serveLocalFile() data object names
+.serveCounter <- new.env(parent = emptyenv())
+.serveCounter$n <- 0L
 
 #' Serve a local file via HTTP Range Requests from the Shiny session
 #'
@@ -174,11 +177,14 @@ serveLocalFile <- function(session, filePath) {
   normPath <- normalizePath(filePath, winslash = "/", mustWork = TRUE)
   filename <- basename(normPath)
 
-  # Create a stable identifier preserving the filename and extension
+  # A unique identifier preserving the filename and extension. A counter,
+  # not R's RNG: drawing would shift the stream of a user's set.seed()
+  # (igvR#74)
+  .serveCounter$n <- .serveCounter$n + 1L
   dataObjName <- paste0(
     substr(utils::packageVersion("igvShiny"), 1, 4),
     "_",
-    sprintf("%08x", as.integer(stats::runif(1, 1, .Machine$integer.max))),
+    sprintf("%08x", .serveCounter$n),
     "_",
     filename
   )

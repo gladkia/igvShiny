@@ -195,7 +195,7 @@ test_that("loadVcfTrack writes a vcf and points igv.js at it", {
   expect_match(msg$vcfDataFilepath, "^tracks/.*\\.vcf$")
 })
 
-test_that("loadBamTrackFromLocalData exports the alignments to the tracks dir", {
+test_that("loadBamTrackFromLocalData serves the exported bam with Range (#216)", {
   skip_if_not_installed("GenomicAlignments")
   skip_if_not_installed("Rsamtools")
   skip_if_not_installed("rtracklayer")
@@ -205,9 +205,16 @@ test_that("loadBamTrackFromLocalData exports the alignments to the tracks dir", 
   loadBamTrackFromLocalData(session, ELEMENT_ID, "local bam", ga,
                             trackConfig = list(sort = sort_by_hp()))
 
-  msg <- last_message(session, "loadBamTrackFromLocalData")
-  expect_match(msg$bamDataFilepath, "^tracks/.*\\.bam$")
+  # not tracks/, which answers a range request with the whole file
+  expect_length(sent_messages(session, "loadBamTrackFromLocalData"), 0L)
+  msg <- last_message(session, "loadBamTrackFromURL")
+  expect_match(msg$bam, "^session/.*/dataobj/.*\\.bam")
+  expect_match(msg$index, "^session/.*/dataobj/.*\\.bam\\.bai")
   expect_equal(msg$sort, sort_by_hp())
+  served <- vapply(session$registeredDataObjs, `[[`, "", "data")
+  expect_true(all(file.exists(served)))
+  end_session(session)
+  expect_false(any(file.exists(served)))
 })
 
 test_that("loadCramTrackFromLocalData serves the cram and its index (#102)", {

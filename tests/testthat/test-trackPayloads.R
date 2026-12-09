@@ -461,7 +461,7 @@ test_that("bam and cram loaders send their pre-refactor keys", {
   end_session(session)
 })
 
-test_that("local bam data loader sends its pre-refactor keys", {
+test_that("local bam data loader sends the local-file loader's keys (#216)", {
   skip_if_not_installed("GenomicAlignments")
   skip_if_not_installed("Rsamtools")
   skip_if_not_installed("rtracklayer")
@@ -470,9 +470,8 @@ test_that("local bam data loader sends its pre-refactor keys", {
   ga <- GenomicAlignments::readGAlignments(bam)
   loadBamTrackFromLocalData(session, "igvShiny_0", "bd", ga,
                             validateReference = FALSE)
-  expect_identical(wire_names(session, "loadBamTrackFromLocalData"),
-                   c("elementID", "trackName", "bamDataFilepath",
-                     "displayMode"))
+  expect_identical(wire_names(session, "loadBamTrackFromURL"),
+                   c("elementID", "trackName", "bam", "index", "displayMode"))
   end_session(session)
 })
 
