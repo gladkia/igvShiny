@@ -67,14 +67,6 @@ test_that(".serveFileWithHttpRange returns 416 for unsatisfiable ranges", {
   resp1 <- igvShiny:::.serveFileWithHttpRange(tmp, req1)
   expect_equal(resp1$status, 416L)
 
-  # End before start
-  req2 <- as.environment(list(
-    REQUEST_METHOD = "GET",
-    HTTP_RANGE = "bytes=30-20"
-  ))
-  resp2 <- igvShiny:::.serveFileWithHttpRange(tmp, req2)
-  expect_equal(resp2$status, 416L)
-
   # Suffix 0 is invalid
   req3 <- as.environment(list(
     REQUEST_METHOD = "GET",
@@ -560,4 +552,19 @@ test_that("serveLocalFile leaves the user's RNG stream untouched (igvR#74)", {
   expect_identical(runif(3), expected)
   # two registrations of one file still get distinct names
   expect_false(identical(u1, u2))
+})
+
+test_that(".serveFileWithHttpRange answers end-before-start with an empty 200", {
+  tmp <- tempfile(fileext = ".bin")
+  on.exit(unlink(tmp), add = TRUE)
+  writeBin(as.raw(0:49), tmp)
+
+  # what igv.js sends for the tail past EOF of a small bam: start beyond
+  # the file, end clamped to it
+  for (range in c("bytes=30-20", "bytes=76032-49")) {
+    req <- as.environment(list(REQUEST_METHOD = "GET", HTTP_RANGE = range))
+    resp <- igvShiny:::.serveFileWithHttpRange(tmp, req)
+    expect_equal(resp$status, 200L)
+    expect_length(resp$content, 0L)
+  }
 })
