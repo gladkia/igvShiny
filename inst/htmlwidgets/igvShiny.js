@@ -1468,7 +1468,7 @@ function loadedAlignments(track) {
       function add(a) {
          if (!a) return;
          var rg = typeof a.getTag === "function" ? a.getTag("RG") : undefined;
-         var k = [a.chr, a.start, a.readName, a.flags, a.cigar, rg].join("|");
+         var k = JSON.stringify([a.chr, a.start, a.readName, a.flags, a.cigar, rg]);
          if (!local.has(k)) local.set(k, []);
          local.get(k).push(a);
       }

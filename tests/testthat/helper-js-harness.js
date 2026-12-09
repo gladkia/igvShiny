@@ -591,10 +591,14 @@ function runHarness(jsPath, scenario) {
          const at = { type: 'alignment', name: 'bam', visibilityWindow: 30000 };
          const mkVp = (extra) => ({ referenceFrame: { bpPerPixel: 1 }, getWidth: () => 1000,
                                get cachedFeatures() {
-                                  return { allAlignments: () => reads.concat(extra ? [extra] : []) };
+                                  return { allAlignments: () => reads.concat(extra || []) };
                                } });
          // two loci over the same reads: each read is counted once
-         at.trackView = { viewports: [mkVp(rgRead('a')), mkVp(rgRead('b'))], track: at };
+         // fields holding the old "|" separator must not merge two reads
+         const piped = (name, g) => Object.assign(aln(name, 9000, 100, 60),
+                                                  { getTag: (t) => (t === 'RG' ? g : undefined) });
+         at.trackView = { viewports: [mkVp([rgRead('a'), piped('s', 'r|0|60M100N60M|g')]),
+                                      mkVp([rgRead('b'), piped('s|0|60M100N60M|r', 'g')])], track: at };
          at.trackView.viewports.forEach((v) => { v.trackView = at.trackView; });
          const updates = [];
          const jt = { config: {}, featureSource: { updateFeatures: (f) => updates.push(f) },
