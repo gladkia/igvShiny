@@ -558,10 +558,11 @@ function runHarness(jsPath, scenario) {
          const b = mkBrowser('hg38');
          pend[0].res(b);
          await tick();
-         const aln = (name, start, n, mq, xs, extraGap) => {
+         const aln = (name, start, n, mq, xs, o = {}) => {
             const gaps = [{ start: start + 60, len: n, type: 'N' }];
-            if (extraGap) gaps.push(extraGap);
-            return { chr: 'U13369.1', start, mq, flags: 0, readName: name, gaps,
+            if (o.extraGap) gaps.push(o.extraGap);
+            return { chr: o.chr || 'U13369.1', start, mq, flags: 0, readName: name, gaps,
+                     cigar: '60M' + n + 'N60M',
                      blocks: [{ start, len: 60, type: 'M' },
                               { start: start + 60 + n, len: 60, type: 'M' }],
                      getTag: (t) => (t === 'XS' ? xs : undefined) };
@@ -572,20 +573,25 @@ function runHarness(jsPath, scenario) {
          reads.push(aln('j2m_0', 1940, 300, 0));
          reads.push(aln('j2m_1', 1940, 300, 255));   // 255 = MAPQ unavailable
          reads.push(aln('j3_0', 2940, 100, 60, '-',
-                        { start: 3200, len: 4, type: 'D' }));   // D is no junction
-         const container = () => ({ allAlignments: () => reads });
-         const at = { type: 'alignment', name: 'bam' };
+                        { extraGap: { start: 3200, len: 4, type: 'D' } }));   // D is no junction
+         // same name, start and flags: other chromosome, other CIGAR; both count
+         reads.push(aln('dup', 5000, 200, 60, undefined, { chr: 'other' }));
+         reads.push(aln('dup', 940, 400, 60));
+         // a pair (viewAsPairs) counts through its mates
+         reads.push({ paired: true, firstAlignment: aln('p', 6000, 50, 60),
+                      secondAlignment: aln('p2', 6400, 50, 60) });
+         const at = { type: 'alignment', name: 'bam', visibilityWindow: 30000 };
+         const mkVp = () => ({ referenceFrame: { bpPerPixel: 1 }, getWidth: () => 1000,
+                               get cachedFeatures() { return { allAlignments: () => reads }; } });
          // two loci over the same reads: each read is counted once
-         at.trackView = { viewports: [{ get cachedFeatures() { return container(); }, trackView: null },
-                                      { get cachedFeatures() { return container(); } }] };
-         at.trackView.viewports[0].trackView = at.trackView;
-         at.trackView.track = at;
+         at.trackView = { viewports: [mkVp(), mkVp()], track: at };
+         at.trackView.viewports.forEach((v) => { v.trackView = at.trackView; });
          const updates = [];
-         const jt = { featureSource: { updateFeatures: (f) => updates.push(f) },
+         const jt = { config: {}, featureSource: { updateFeatures: (f) => updates.push(f) },
                       clearCachedFeatures() {}, updateViews() {} };
          const offs = [];
          b.tracks = [at];
-         b.off = (name, fn) => { offs.push(name); delete b.handlers[name]; };
+         b.off = (name, fn) => { offs.push(name); if (b.handlers[name] === fn) delete b.handlers[name]; };
          b.loadTrack = (c) => { configs.push(c); b.tracks.push(jt); return Promise.resolve(jt); };
          configs.length = 0;
          handlers.loadSpliceJunctionTrackFromAlignments({
@@ -595,18 +601,31 @@ function runHarness(jsPath, scenario) {
          });
          await tick(); await tick();
          const initial = configs.slice();
+         const last = () => updates[updates.length - 1].map((f) => f.start + '-' + f.end);
          reads = reads.slice(0, 5);                       // moved: only J1 loaded
          b.handlers.featuresloaded({ trackView: { track: { type: 'annotation', name: 'genes' } } });
+         const updatesAfterOther = updates.length;
          b.handlers.featuresloaded(at.trackView.viewports[0]);
-         const afterRefresh = updates.slice();
-         b.tracks = [at];                                // junction track removed
-         b.handlers.featuresloaded(at.trackView.viewports[0]);
+         const afterRefresh = last();
+         at.trackView.viewports.forEach((v) => { v.referenceFrame.bpPerPixel = 100; });
+         b.handlers.locuschange([]);                      // zoomed past the window
+         const zoomedOut = last();
+         at.trackView.viewports[1].referenceFrame.bpPerPixel = 1;
+         b.handlers.locuschange([]);                      // one locus back in range
+         const oneLocus = last();
+         b.tracks = [jt];                                 // source removed
+         b.handlers.trackremoved(at);
+         const sourceRemoved = last();
+         const n = updates.length;
+         b.handlers.trackremoved(jt);                     // junction track removed
          handlers.loadSpliceJunctionTrackFromAlignments({
             elementID: 'igv1', trackName: 'j2', alignmentTrackName: 'missing',
             uniqueMappingQuality: 10
          });
          await tick();
-         results.junctions = { initial, afterRefresh, offs, updatesAfterRemoval: updates.length,
+         results.junctions = { initial, updatesAfterOther, afterRefresh, zoomedOut, oneLocus,
+                               sourceRemoved, offs, updatesAfterRemoval: updates.length - n,
+                               sessionFeatures: jt.config.features.length,
                                configsAfterMissing: configs.length,
                                missingWarned: warnings.some((m) => String(m).includes('missing')) };
       }

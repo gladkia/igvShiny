@@ -1448,16 +1448,32 @@ function junctionsFromAlignments(alignments, uniqueMappingQuality) {
    });
 }
 
-// Reads seen by any viewport of the alignment track, each once: with two
-// loci showing the same region the read would otherwise count twice.
+// Reads the alignment track has loaded for the views it is drawing, each
+// once. A viewport past the track's visibility window keeps its old cache but
+// shows nothing, so it adds nothing here either. Pairs (viewAsPairs) are
+// unwrapped into their mates, which carry the CIGAR. Two loci over the same
+// region would otherwise count a read twice; the key includes the chromosome
+// and the CIGAR so distinct records sharing a name and start are both kept.
 function loadedAlignments(track) {
    var seen = new Set(), all = [];
+   var window = track.visibilityWindow;
+   function add(a) {
+      if (!a) return;
+      var k = [a.chr, a.start, a.readName, a.flags, a.cigar].join("|");
+      if (!seen.has(k)) { seen.add(k); all.push(a); }
+   }
    track.trackView.viewports.forEach(function(vp) {
+      var rf = vp.referenceFrame;
+      if (window > 0 && rf && rf.bpPerPixel * vp.getWidth() > window) return;
       var c = vp.cachedFeatures;
       if (!c || typeof c.allAlignments !== "function") return;
       c.allAlignments().forEach(function(a) {
-         var k = a.readName + "|" + a.start + "|" + a.flags;
-         if (!seen.has(k)) { seen.add(k); all.push(a); }
+         if (a && a.paired && a.firstAlignment) {
+            add(a.firstAlignment);
+            add(a.secondAlignment);
+         } else {
+            add(a);
+         }
       });
    });
    return all;
@@ -1472,17 +1488,21 @@ addBrowserMessageHandler("loadSpliceJunctionTrackFromAlignments",
    function(message){
       igvshiny_log("=== loadSpliceJunctionTrackFromAlignments");
       igvshiny_log(message)
-      var igvBrowser = document.getElementById(message.elementID).igvBrowser;
+      var elementID = message.elementID;
+      var igvBrowser = document.getElementById(elementID).igvBrowser;
       var source = message.alignmentTrackName;
       var mq = message.uniqueMappingQuality;
-      var at = findAlignmentTrack(igvBrowser, source);
-      if (!at) {
+      if (!findAlignmentTrack(igvBrowser, source)) {
          console.warn("igvShiny: no alignment track named " + source + "; junctions not loaded");
          return;
       }
+      function count() {
+         var at = findAlignmentTrack(igvBrowser, source);
+         return at ? junctionsFromAlignments(loadedAlignments(at), mq) : [];
+      }
       var config = {type: "junction",
                     name: message.trackName,
-                    features: junctionsFromAlignments(loadedAlignments(at), mq),
+                    features: count(),
                     displayMode: message.displayMode,
                     visibilityWindow: -1,
                     order: Number.MAX_VALUE,
@@ -1492,22 +1512,37 @@ addBrowserMessageHandler("loadSpliceJunctionTrackFromAlignments",
       delete config.uniqueMappingQuality;
 
       return igvBrowser.loadTrack(config).then(function(jt) {
-         // The alignment track reloads on every move outside its loaded
-         // window; recount then. It is looked up by name each time, so a bam
-         // reloaded under the same name keeps feeding this track. igv.js
-         // spreads the event arguments: the handler gets the viewport.
-         function refresh(vp) {
-            if (igvBrowser.tracks.indexOf(jt) < 0) {
-               igvBrowser.off("featuresloaded", refresh);   // junction track removed
-               return;
-            }
-            var track = vp && vp.trackView ? vp.trackView.track : undefined;
-            if (!track || track.type !== "alignment" || track.name !== source) return;
-            jt.featureSource.updateFeatures(junctionsFromAlignments(loadedAlignments(track), mq));
+         var container = document.getElementById(elementID);
+         if (!jt || !container || container.igvBrowser !== igvBrowser) return;
+         // Recount when the source loads a region, when the view moves (it
+         // may leave the source's visibility window, which loads nothing) and
+         // when the source goes away. The source is looked up by name each
+         // time, so a bam reloaded under the same name keeps feeding this
+         // track. igv.js spreads the event arguments: a handler gets the
+         // viewport, the frame list or the removed track.
+         function recount() {
+            var fs = count();
+            jt.config.features = fs;   // what a saved session would write
+            jt.featureSource.updateFeatures(fs);
             jt.clearCachedFeatures();
             jt.updateViews();
          }
-         igvBrowser.on("featuresloaded", refresh);
+         function onLoaded(vp) {
+            var t = vp && vp.trackView ? vp.trackView.track : undefined;
+            if (t && t.type === "alignment" && t.name === source) recount();
+         }
+         function onRemoved(t) {
+            if (t === jt) {
+               igvBrowser.off("featuresloaded", onLoaded);
+               igvBrowser.off("locuschange", recount);
+               igvBrowser.off("trackremoved", onRemoved);
+            } else if (t && t.type === "alignment" && t.name === source) {
+               recount();
+            }
+         }
+         igvBrowser.on("featuresloaded", onLoaded);
+         igvBrowser.on("locuschange", recount);
+         igvBrowser.on("trackremoved", onRemoved);
       });
       } // function
 

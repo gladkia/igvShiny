@@ -21,7 +21,8 @@ loadSpliceJunctionTrackFromAlignments(
 
 \item{id}{character string, the html element id of this widget instance}
 
-\item{trackName}{character string, name of the junction track}
+\item{trackName}{character string, name of the junction track; must differ
+from \code{alignmentTrackName}}
 
 \item{alignmentTrackName}{character string, name of the alignment track
 to count from; load it first}
@@ -39,7 +40,9 @@ a uniquely mapped read; 10 by default, as in desktop IGV}
 options; the junction filters and labels of
 \code{loadSpliceJunctionTrackFromURL} apply, e.g.
 \code{minUniquelyMappedReads}, \code{minTotalReads},
-\code{minSplicedAlignmentOverhang}, \code{labelWith}}
+\code{minSplicedAlignmentOverhang}, \code{labelWith}. The track draws at
+every zoom level (\code{visibilityWindow} -1) and its height comes from
+\code{trackHeight}, so those two are not read from here.}
 }
 \value{
 nothing
@@ -49,15 +52,20 @@ draw the splice junctions in the reads of an alignment track
 already in the browser (bam or cram), as desktop IGV does. Every \code{N}
 (skipped region) in a read's CIGAR adds one read to the junction it spans;
 reads with mapping quality \code{uniqueMappingQuality} or more count as
-uniquely mapped, the rest as multi-mapped. The strand comes from the
-\code{XS} tag, "." where reads have none.
+uniquely mapped, the rest as multi-mapped; 255 (mapping quality not
+available) counts as multi-mapped too. The strand comes from the
+\code{XS} tag, "." where reads have none. Pairs shown with
+\code{viewAsPairs} count each mate.
 
 The counts cover the reads loaded for the current view, as in desktop IGV,
 not the whole file, and they are recounted each time the alignment track
-loads a new region. Zoomed out past the alignment track's visibility
-window there are no reads and so no junctions. The alignment track is
-looked up by name each time, so reloading it under the same name keeps
-feeding this track.
+loads a new region, the view moves or the alignment track is removed.
+Zoomed out past the alignment track's visibility window there are no reads
+and so no junctions. They are counted from the reads igv.js keeps after
+downsampling (\code{samplingDepth}), so in a dense window the counts, and
+the read-count filters in \code{trackConfig}, see fewer reads than the
+file has. The alignment track is looked up by name each time, so reloading
+it under the same name keeps feeding this track.
 }
 \examples{
 library(igvShiny)

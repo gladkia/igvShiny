@@ -2810,22 +2810,28 @@ loadSpliceJunctionTrackFromURL <-
 #' already in the browser (bam or cram), as desktop IGV does. Every \code{N}
 #' (skipped region) in a read's CIGAR adds one read to the junction it spans;
 #' reads with mapping quality \code{uniqueMappingQuality} or more count as
-#' uniquely mapped, the rest as multi-mapped. The strand comes from the
-#' \code{XS} tag, "." where reads have none.
+#' uniquely mapped, the rest as multi-mapped; 255 (mapping quality not
+#' available) counts as multi-mapped too. The strand comes from the
+#' \code{XS} tag, "." where reads have none. Pairs shown with
+#' \code{viewAsPairs} count each mate.
 #'
 #' The counts cover the reads loaded for the current view, as in desktop IGV,
 #' not the whole file, and they are recounted each time the alignment track
-#' loads a new region. Zoomed out past the alignment track's visibility
-#' window there are no reads and so no junctions. The alignment track is
-#' looked up by name each time, so reloading it under the same name keeps
-#' feeding this track.
+#' loads a new region, the view moves or the alignment track is removed.
+#' Zoomed out past the alignment track's visibility window there are no reads
+#' and so no junctions. They are counted from the reads igv.js keeps after
+#' downsampling (\code{samplingDepth}), so in a dense window the counts, and
+#' the read-count filters in \code{trackConfig}, see fewer reads than the
+#' file has. The alignment track is looked up by name each time, so reloading
+#' it under the same name keeps feeding this track.
 #'
 #' @rdname loadSpliceJunctionTrackFromAlignments
 #' @aliases loadSpliceJunctionTrackFromAlignments
 #'
 #' @param session an environment or list, provided and managed by shiny
 #' @param id character string, the html element id of this widget instance
-#' @param trackName character string, name of the junction track
+#' @param trackName character string, name of the junction track; must differ
+#' from \code{alignmentTrackName}
 #' @param alignmentTrackName character string, name of the alignment track
 #' to count from; load it first
 #' @param uniqueMappingQuality numeric, the lowest mapping quality counted as
@@ -2837,7 +2843,9 @@ loadSpliceJunctionTrackFromURL <-
 #' options; the junction filters and labels of
 #' \code{loadSpliceJunctionTrackFromURL} apply, e.g.
 #' \code{minUniquelyMappedReads}, \code{minTotalReads},
-#' \code{minSplicedAlignmentOverhang}, \code{labelWith}
+#' \code{minSplicedAlignmentOverhang}, \code{labelWith}. The track draws at
+#' every zoom level (\code{visibilityWindow} -1) and its height comes from
+#' \code{trackHeight}, so those two are not read from here.
 #'
 #' @examples
 #' library(igvShiny)
@@ -2911,6 +2919,10 @@ loadSpliceJunctionTrackFromAlignments <-
                                            trackConfig = list()) {
   checkmate::assert_string(trackName)
   checkmate::assert_string(alignmentTrackName, min.chars = 1)
+  # the same name would make deleteTracksOfSameName remove the source
+  if (identical(trackName, alignmentTrackName)) {
+    stop("trackName must differ from alignmentTrackName")
+  }
   checkmate::assert_number(uniqueMappingQuality, lower = 0, upper = 255)
   checkmate::assert_number(trackHeight, lower = 1, finite = TRUE)
   checkmate::assert_choice(displayMode,

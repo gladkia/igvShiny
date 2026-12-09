@@ -596,16 +596,35 @@ test_that("junctions are counted from the loaded alignments and follow reloads (
           f$attributes$multi_mapped)
   }, "")
   # MAPQ 0 and 255 count as multi-mapped, the D gap is no junction, the
-  # strand is the XS tag or "." and a read seen by two viewports counts once
+  # strand is the XS tag or ".", a read seen by two viewports counts once,
+  # records sharing name and start on another chromosome or with another
+  # CIGAR both count, and a pair counts through its two mates
   expect_identical(counts, c("1000 1500 . 5 0", "2000 2300 . 3 2",
-                             "3000 3100 - 1 0"))
+                             "3000 3100 - 1 0", "5060 5260 . 1 0",
+                             "1000 1400 . 1 0", "6060 6110 . 1 0",
+                             "6460 6510 . 1 0"))
   # another track's load is ignored; the alignment track's recounts
-  expect_length(res$afterRefresh, 1L)
-  expect_length(res$afterRefresh[[1]], 1L)
-  # with the junction track gone the listener detaches instead of updating
-  expect_identical(res$offs, list("featuresloaded"))
-  expect_identical(res$updatesAfterRemoval, 1L)
+  expect_identical(res$updatesAfterOther, 0L)
+  expect_identical(res$afterRefresh, list("1000-1500"))
+  # past the source's visibility window nothing is counted, one locus back
+  # in range counts again, and a removed source leaves no junctions
+  expect_length(res$zoomedOut, 0L)
+  expect_identical(res$oneLocus, list("1000-1500"))
+  expect_length(res$sourceRemoved, 0L)
+  # removing the junction track detaches all three listeners at once
+  expect_identical(res$offs, list("featuresloaded", "locuschange", "trackremoved"))
+  expect_identical(res$updatesAfterRemoval, 0L)
+  # the track config follows the recount, so a saved session has the arcs shown
+  expect_identical(res$sessionFeatures, 0L)
   # an unknown alignment track loads nothing and says so
   expect_identical(res$configsAfterMissing, 1L)
   expect_true(res$missingWarned)
+})
+
+test_that("a junction track cannot take its alignment track's name (#149)", {
+  session <- fake_session()
+  expect_error(loadSpliceJunctionTrackFromAlignments(session, ELEMENT_ID, "bam", "bam"),
+               "must differ")
+  # rejected before removeTracksByName could delete the source
+  expect_length(sent_messages(session), 0L)
 })
