@@ -382,7 +382,8 @@ runs somewhere other than your laptop. `dataMode = "http"` makes
 chunk is shown rather than run — building the vignette stays offline:
 
 ```{r custom-genome-http, eval=FALSE}
-base_url <- "https://gladki.pl/igvr/testFiles"
+# the package's own inst/extdata files, served by GitHub at a fixed commit
+base_url <- "https://raw.githubusercontent.com/gladkia/igvShiny/e968e3bb3e9feffd32db9f3cfa61b9b29557c073/inst/extdata"
 
 remoteOptions <- parseAndValidateGenomeSpec(
     genomeName = "ribosomal RNA gene",

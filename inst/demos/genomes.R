@@ -8,7 +8,9 @@ library(bslib)
 library(igvShiny)
 
 data.dir <- system.file(package = "igvShiny", "extdata")
-base.url <- "https://gladki.pl/igvr/testFiles"
+# the files of inst/extdata as GitHub serves them (CORS, range requests),
+# pinned to a commit so the URLs never change under the demo
+base.url <- "https://raw.githubusercontent.com/gladkia/igvShiny/e968e3bb3e9feffd32db9f3cfa61b9b29557c073/inst/extdata"
 genomeSpec <- function(mode, stockName = "danRer11") {
   switch(
     mode,

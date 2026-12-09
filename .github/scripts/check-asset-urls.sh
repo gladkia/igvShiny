@@ -2,7 +2,7 @@
 # Check that the external assets igvShiny points at are still reachable.
 #
 # Stock genomes, example fasta/gff3 files and demo tracks live on hosts we do
-# not control (gladki.pl, igv.org, AWS, UCSC, ENCODE). When one starts to 404
+# not control (igv.org, AWS, UCSC, ENCODE, raw.githubusercontent.com). When one starts to 404
 # the package keeps passing its tests — the tests deliberately use a local
 # httpuv server — but genomes silently fail to display for users. That is how
 # #107 reached us, as a bug report. See issue #115.
@@ -48,12 +48,9 @@ prose_re='^https?://www\.elated\.com/'
 # only ever sees the directory half. Listed in full because these are the files
 # the demos actually fetch.
 composed_urls=(
-  https://gladki.pl/igvr/testFiles/sarsGenome/Sars_cov_2.ASM985889v3.dna.toplevel.fa
-  https://gladki.pl/igvr/testFiles/sarsGenome/Sars_cov_2.ASM985889v3.dna.toplevel.fa.fai
-  https://gladki.pl/igvr/testFiles/sarsGenome/Sars_cov_2.ASM985889v3.101.gff3
-  https://gladki.pl/igvr/testFiles/ribosomal-RNA-gene.fasta
-  https://gladki.pl/igvr/testFiles/ribosomal-RNA-gene.fasta.fai
-  https://gladki.pl/igvr/testFiles/ribosomal-RNA-gene.gff3
+  https://raw.githubusercontent.com/gladkia/igvShiny/e968e3bb3e9feffd32db9f3cfa61b9b29557c073/inst/extdata/ribosomal-RNA-gene.fasta
+  https://raw.githubusercontent.com/gladkia/igvShiny/e968e3bb3e9feffd32db9f3cfa61b9b29557c073/inst/extdata/ribosomal-RNA-gene.fasta.fai
+  https://raw.githubusercontent.com/gladkia/igvShiny/e968e3bb3e9feffd32db9f3cfa61b9b29557c073/inst/extdata/ribosomal-RNA-gene.gff3
   https://1000genomes.s3.amazonaws.com/phase3/data/HG02450/alignment/HG02450.mapped.ILLUMINA.bwa.ACB.low_coverage.20120522.bam
   https://1000genomes.s3.amazonaws.com/phase3/data/HG02450/alignment/HG02450.mapped.ILLUMINA.bwa.ACB.low_coverage.20120522.bam.bai
   https://s3.amazonaws.com/1000genomes/1000G_2504_high_coverage/additional_698_related/data/ERR3989250/HG04160.final.cram

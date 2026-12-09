@@ -126,13 +126,14 @@ setGeneric("getUrl",
 #' # a remote gwas file: the constructor checks that the url resolves, so this
 #' # block reaches the network and stays out of R CMD check
 #' \donttest{
-#' url <- "https://gladki.pl/igvShiny/gwas_sample.tsv.gz"
+#' # GWAS Catalog layout, as shipped with the igv.js demo data
+#' url <- "https://raw.githubusercontent.com/igvteam/igv-data/refs/heads/main/data/demo/gwas_sample.tsv.gz"
 #' track <- GWASTrack(
 #'   "remote url gwas",
 #'   url,
-#'   chrom.col = 3,
-#'   pos.col = 4,
-#'   pval.col = 10,
+#'   chrom.col = 12,
+#'   pos.col = 13,
+#'   pval.col = 28,
 #'   autoscale = FALSE,
 #'   minY = 0,
 #'   maxY = 300,

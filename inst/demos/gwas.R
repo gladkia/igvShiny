@@ -9,11 +9,12 @@ library(igvShiny)
 f <- system.file(package = "igvShiny", "extdata", "gwas.RData")
 tbl.gwas <- get(load(f))
 
-# some p-values in this remote table are zero, which -log10 turns into Inf, so
-# it is displayed on a fixed scale rather than autoscaled
+# the igv.js demo copy of a GWAS Catalog export; some p-values (1E-500) underflow
+# to zero, which -log10 turns into Inf, so it is displayed on a fixed scale
+# rather than autoscaled
 url.gwasTrack <- GWASTrack("remote url gwas",
-                           "https://gladki.pl/igvShiny/gwas_sample.tsv.gz",
-                           chrom.col = 3, pos.col = 4, pval.col = 10,
+                           "https://raw.githubusercontent.com/igvteam/igv-data/refs/heads/main/data/demo/gwas_sample.tsv.gz",
+                           chrom.col = 12, pos.col = 13, pval.col = 28,
                            trackHeight = 100,
                            autoscale = FALSE, minY = 0, maxY = 300)
 
