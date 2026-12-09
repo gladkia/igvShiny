@@ -385,7 +385,7 @@ test_that("igv.js receives the annotation slots in the browser stub", {
                  stdout = TRUE)
   configs <- jsonlite::fromJSON(paste(out, collapse = "\n"),
                                 simplifyVector = FALSE)$annotationSlots
-  expect_length(configs, 3L)
+  expect_length(configs, 4L)
   slots <- configs[[1]]
   expect_identical(slots$name, "slots")
   # COLLAPSED in, COLLAPSED out
@@ -400,6 +400,11 @@ test_that("igv.js receives the annotation slots in the browser stub", {
   expect_identical(configs[[2]]$displayMode, "EXPANDED")
   expect_null(configs[[2]]$maxRows)
   expect_identical(configs[[3]]$visibilityWindow, 7000L)
+  # autoscaleGroup -1 means no group: igv.js would autoscale the track and
+  # ignore min/max if it saw the key at all
+  expect_false("autoscaleGroup" %in% names(configs[[3]]))
+  expect_identical(configs[[3]]$min, 80L)
+  expect_identical(configs[[4]]$autoscaleGroup, 2L)
 })
 
 test_that("a BED12 GRanges keeps its exon structure on disk", {

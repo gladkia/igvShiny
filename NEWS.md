@@ -1,3 +1,5 @@
+## igvShiny 1.11.12 - 2026-12-09
+* Fix quantitative tracks ignoring autoscale = FALSE, min and max: autoscaleGroup -1 reached igv.js
 ## igvShiny 1.11.11 - 2026-12-09
 * Add a showcase button that counts PTPRC splice junctions from a long-read RNA-seq bam (#149)
 * Fix the showcase junction labels: igv.js reads labelWith "uniqueReadCount", not "uniquelyMapped"
