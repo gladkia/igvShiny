@@ -574,9 +574,13 @@ function runHarness(jsPath, scenario) {
          reads.push(aln('j2m_1', 1940, 300, 255));   // 255 = MAPQ unavailable
          reads.push(aln('j3_0', 2940, 100, 60, '-',
                         { extraGap: { start: 3200, len: 4, type: 'D' } }));   // D is no junction
-         // same name, start and flags: other chromosome, other CIGAR; both count
-         reads.push(aln('dup', 5000, 200, 60, undefined, { chr: 'other' }));
-         reads.push(aln('dup', 940, 400, 60));
+         // same name, start, flags and CIGAR on another chromosome; same name,
+         // start and flags with another CIGAR: both count
+         reads.push(aln('j1_0', 940, 500, 60, undefined, { chr: 'other' }));
+         reads.push(aln('j1_0', 940, 400, 60));
+         // two alike records in one viewport (other read groups): both count
+         reads.push(aln('rg', 7000, 100, 60));
+         reads.push(aln('rg', 7000, 100, 60));
          // a pair (viewAsPairs) counts through its mates
          reads.push({ paired: true, firstAlignment: aln('p', 6000, 50, 60),
                       secondAlignment: aln('p2', 6400, 50, 60) });
@@ -603,8 +607,9 @@ function runHarness(jsPath, scenario) {
          const initial = configs.slice();
          const last = () => updates[updates.length - 1].map((f) => f.start + '-' + f.end);
          reads = reads.slice(0, 5);                       // moved: only J1 loaded
+         const beforeOther = updates.length;
          b.handlers.featuresloaded({ trackView: { track: { type: 'annotation', name: 'genes' } } });
-         const updatesAfterOther = updates.length;
+         const updatesAfterOther = updates.length - beforeOther;
          b.handlers.featuresloaded(at.trackView.viewports[0]);
          const afterRefresh = last();
          at.trackView.viewports.forEach((v) => { v.referenceFrame.bpPerPixel = 100; });
@@ -618,13 +623,45 @@ function runHarness(jsPath, scenario) {
          const sourceRemoved = last();
          const n = updates.length;
          b.handlers.trackremoved(jt);                     // junction track removed
+         const offsDuringDispatch = offs.length;
+         await tick();
+         const updatesAfterRemoval = updates.length - n;
          handlers.loadSpliceJunctionTrackFromAlignments({
             elementID: 'igv1', trackName: 'j2', alignmentTrackName: 'missing',
             uniqueMappingQuality: 10
          });
          await tick();
+         // the source goes away while the junction track is loading: the
+         // recount after attaching the listeners clears the arcs
+         let resolveLoad;
+         const jt2 = { config: {}, featureSource: { updateFeatures: (f) => updates.push(f) },
+                       clearCachedFeatures() {}, updateViews() {} };
+         b.tracks = [at];
+         b.loadTrack = (c) => { b.tracks.push(jt2); return new Promise((r) => { resolveLoad = r; }); };
+         handlers.loadSpliceJunctionTrackFromAlignments({
+            elementID: 'igv1', trackName: 'late', alignmentTrackName: 'bam', uniqueMappingQuality: 10
+         });
+         await tick();
+         b.tracks = [jt2];
+         resolveLoad(jt2);
+         await tick(); await tick();
+         const sourceGoneWhileLoading = last();
+         // the junction track goes away while loading: no listeners attached
+         b.handlers = {};
+         const jt3 = { config: {} };
+         b.tracks = [at];
+         b.loadTrack = (c) => new Promise((r) => { resolveLoad = r; });
+         handlers.loadSpliceJunctionTrackFromAlignments({
+            elementID: 'igv1', trackName: 'gone', alignmentTrackName: 'bam', uniqueMappingQuality: 10
+         });
+         await tick();
+         resolveLoad(jt3);
+         await tick(); await tick();
+         const listenersForGone = Object.keys(b.handlers).length;
          results.junctions = { initial, updatesAfterOther, afterRefresh, zoomedOut, oneLocus,
-                               sourceRemoved, offs, updatesAfterRemoval: updates.length - n,
+                               sourceRemoved, offs, offsDuringDispatch,
+                               sourceGoneWhileLoading, listenersForGone,
+                               updatesAfterRemoval,
                                sessionFeatures: jt.config.features.length,
                                configsAfterMissing: configs.length,
                                missingWarned: warnings.some((m) => String(m).includes('missing')) };

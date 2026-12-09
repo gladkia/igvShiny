@@ -598,11 +598,14 @@ test_that("junctions are counted from the loaded alignments and follow reloads (
   # MAPQ 0 and 255 count as multi-mapped, the D gap is no junction, the
   # strand is the XS tag or ".", a read seen by two viewports counts once,
   # records sharing name and start on another chromosome or with another
-  # CIGAR both count, and a pair counts through its two mates
+  # CIGAR both count, two alike records in one viewport (read groups) both
+  # count, and a pair counts through its two mates
   expect_identical(counts, c("1000 1500 . 5 0", "2000 2300 . 3 2",
-                             "3000 3100 - 1 0", "5060 5260 . 1 0",
-                             "1000 1400 . 1 0", "6060 6110 . 1 0",
-                             "6460 6510 . 1 0"))
+                             "3000 3100 - 1 0", "1000 1500 . 1 0",
+                             "1000 1400 . 1 0", "7060 7160 . 2 0",
+                             "6060 6110 . 1 0", "6460 6510 . 1 0"))
+  chroms <- vapply(cfg$features, function(f) f$chr, "")
+  expect_identical(chroms[4], "other")
   # another track's load is ignored; the alignment track's recounts
   expect_identical(res$updatesAfterOther, 0L)
   expect_identical(res$afterRefresh, list("1000-1500"))
@@ -611,8 +614,14 @@ test_that("junctions are counted from the loaded alignments and follow reloads (
   expect_length(res$zoomedOut, 0L)
   expect_identical(res$oneLocus, list("1000-1500"))
   expect_length(res$sourceRemoved, 0L)
-  # removing the junction track detaches all three listeners at once
+  # removing the junction track detaches all three listeners, after the
+  # dispatch so later trackremoved observers still run
+  expect_identical(res$offsDuringDispatch, 0L)
   expect_identical(res$offs, list("featuresloaded", "locuschange", "trackremoved"))
+  # a source gone while the junction track loaded leaves no arcs, and a
+  # junction track removed while loading gets no listeners
+  expect_length(res$sourceGoneWhileLoading, 0L)
+  expect_identical(res$listenersForGone, 0L)
   expect_identical(res$updatesAfterRemoval, 0L)
   # the track config follows the recount, so a saved session has the arcs shown
   expect_identical(res$sessionFeatures, 0L)

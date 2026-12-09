@@ -1448,25 +1448,28 @@ function junctionsFromAlignments(alignments, uniqueMappingQuality) {
    });
 }
 
-// Reads the alignment track has loaded for the views it is drawing, each
-// once. A viewport past the track's visibility window keeps its old cache but
-// shows nothing, so it adds nothing here either. Pairs (viewAsPairs) are
-// unwrapped into their mates, which carry the CIGAR. Two loci over the same
-// region would otherwise count a read twice; the key includes the chromosome
-// and the CIGAR so distinct records sharing a name and start are both kept.
+// Reads the alignment track has loaded for the views it is drawing. A
+// viewport past the track's visibility window keeps its old cache but shows
+// nothing, so it adds nothing here either. Pairs (viewAsPairs) are unwrapped
+// into their mates, which carry the CIGAR. Two loci over the same region hold
+// the same reads, so records are deduplicated ACROSS viewports only: per key
+// the count from the viewport holding the most is kept. Within one viewport
+// every record counts, even two that look alike (other read groups).
 function loadedAlignments(track) {
-   var seen = new Set(), all = [];
+   var best = new Map();
    var window = track.visibilityWindow;
-   function add(a) {
-      if (!a) return;
-      var k = [a.chr, a.start, a.readName, a.flags, a.cigar].join("|");
-      if (!seen.has(k)) { seen.add(k); all.push(a); }
-   }
    track.trackView.viewports.forEach(function(vp) {
       var rf = vp.referenceFrame;
       if (window > 0 && rf && rf.bpPerPixel * vp.getWidth() > window) return;
       var c = vp.cachedFeatures;
       if (!c || typeof c.allAlignments !== "function") return;
+      var local = new Map();
+      function add(a) {
+         if (!a) return;
+         var k = [a.chr, a.start, a.readName, a.flags, a.cigar].join("|");
+         if (!local.has(k)) local.set(k, []);
+         local.get(k).push(a);
+      }
       c.allAlignments().forEach(function(a) {
          if (a && a.paired && a.firstAlignment) {
             add(a.firstAlignment);
@@ -1475,7 +1478,12 @@ function loadedAlignments(track) {
             add(a);
          }
       });
+      local.forEach(function(list, k) {
+         if (!best.has(k) || best.get(k).length < list.length) best.set(k, list);
+      });
    });
+   var all = [];
+   best.forEach(function(list) { all.push.apply(all, list); });
    return all;
 }
 
@@ -1514,6 +1522,7 @@ addBrowserMessageHandler("loadSpliceJunctionTrackFromAlignments",
       return igvBrowser.loadTrack(config).then(function(jt) {
          var container = document.getElementById(elementID);
          if (!jt || !container || container.igvBrowser !== igvBrowser) return;
+         if (igvBrowser.tracks.indexOf(jt) < 0) return;   // removed while loading
          // Recount when the source loads a region, when the view moves (it
          // may leave the source's visibility window, which loads nothing) and
          // when the source goes away. The source is looked up by name each
@@ -1533,9 +1542,13 @@ addBrowserMessageHandler("loadSpliceJunctionTrackFromAlignments",
          }
          function onRemoved(t) {
             if (t === jt) {
-               igvBrowser.off("featuresloaded", onLoaded);
-               igvBrowser.off("locuschange", recount);
-               igvBrowser.off("trackremoved", onRemoved);
+               // after this dispatch: the emitter walks the live handler
+               // array, and removing from it now would skip the next observer
+               setTimeout(function() {
+                  igvBrowser.off("featuresloaded", onLoaded);
+                  igvBrowser.off("locuschange", recount);
+                  igvBrowser.off("trackremoved", onRemoved);
+               }, 0);
             } else if (t && t.type === "alignment" && t.name === source) {
                recount();
             }
@@ -1543,6 +1556,7 @@ addBrowserMessageHandler("loadSpliceJunctionTrackFromAlignments",
          igvBrowser.on("featuresloaded", onLoaded);
          igvBrowser.on("locuschange", recount);
          igvBrowser.on("trackremoved", onRemoved);
+         recount();   // the source may have changed while the track loaded
       });
       } // function
 
