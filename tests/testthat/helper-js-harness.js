@@ -551,6 +551,138 @@ function runHarness(jsPath, scenario) {
          results.trackConfig = configs.slice();
       }
 
+      if (scenario === 'junctions-from-alignments') {
+         // Only on request: junctions counted from loaded alignments (#149)
+         pend.length = 0;
+         w.renderValue(opts('hg38'));
+         const b = mkBrowser('hg38');
+         pend[0].res(b);
+         await tick();
+         const aln = (name, start, n, mq, xs, o = {}) => {
+            const gaps = [{ start: start + 60, len: n, type: 'N' }];
+            if (o.extraGap) gaps.push(o.extraGap);
+            return { chr: o.chr || 'U13369.1', start, mq, flags: 0, readName: name, gaps,
+                     cigar: '60M' + n + 'N60M',
+                     blocks: [{ start, len: 60, type: 'M' },
+                              { start: start + 60 + n, len: 60, type: 'M' }],
+                     getTag: (t) => (t === 'XS' ? xs : undefined) };
+         };
+         let reads = [];
+         for (let i = 0; i < 5; i++) reads.push(aln('j1_' + i, 940, 500, 60));
+         for (let i = 0; i < 3; i++) reads.push(aln('j2u_' + i, 1940, 300, 60));
+         reads.push(aln('j2m_0', 1940, 300, 0));
+         reads.push(aln('j2m_1', 1940, 300, 255));   // 255 = MAPQ unavailable
+         reads.push(aln('j3_0', 2940, 100, 60, '-',
+                        { extraGap: { start: 3200, len: 4, type: 'D' } }));   // D is no junction
+         // same name, start, flags and CIGAR on another chromosome; same name,
+         // start and flags with another CIGAR: both count
+         reads.push(aln('j1_0', 940, 500, 60, undefined, { chr: 'other' }));
+         reads.push(aln('j1_0', 940, 400, 60));
+         // two alike records in one viewport (other read groups): both count
+         reads.push(aln('rg', 7000, 100, 60));
+         reads.push(aln('rg', 7000, 100, 60));
+         // alike reads of two read groups, one in each viewport (each viewport
+         // downsamples on its own): both count
+         const rgRead = (g) => Object.assign(aln('shared', 8000, 100, 60),
+                                             { getTag: (t) => (t === 'RG' ? g : undefined) });
+         // a pair (viewAsPairs) counts through its mates
+         reads.push({ paired: true, firstAlignment: aln('p', 6000, 50, 60),
+                      secondAlignment: aln('p2', 6400, 50, 60) });
+         const at = { type: 'alignment', name: 'bam', visibilityWindow: 30000 };
+         const mkVp = (extra) => ({ referenceFrame: { bpPerPixel: 1 }, getWidth: () => 1000,
+                               get cachedFeatures() {
+                                  return { allAlignments: () => reads.concat(extra || []) };
+                               } });
+         // two loci over the same reads: each read is counted once
+         // fields holding the old "|" separator must not merge two reads
+         const piped = (name, g) => Object.assign(aln(name, 9000, 100, 60),
+                                                  { getTag: (t) => (t === 'RG' ? g : undefined) });
+         at.trackView = { viewports: [mkVp([rgRead('a'), piped('s', 'r|0|60M100N60M|g')]),
+                                      mkVp([rgRead('b'), piped('s|0|60M100N60M|r', 'g')])], track: at };
+         at.trackView.viewports.forEach((v) => { v.trackView = at.trackView; });
+         const updates = [];
+         const jt = { config: {}, featureSource: { updateFeatures: (f) => updates.push(f) },
+                      clearCachedFeatures() {}, updateViews() {} };
+         const offs = [];
+         b.tracks = [at];
+         b.off = (name, fn) => { offs.push(name); if (b.handlers[name] === fn) delete b.handlers[name]; };
+         b.loadTrack = (c) => { configs.push(c); b.tracks.push(jt); return Promise.resolve(jt); };
+         configs.length = 0;
+         handlers.loadSpliceJunctionTrackFromAlignments({
+            elementID: 'igv1', trackName: 'junctions', alignmentTrackName: 'bam',
+            uniqueMappingQuality: 10, trackHeight: 100, displayMode: 'COLLAPSED',
+            minUniquelyMappedReads: 2
+         });
+         await tick(); await tick();
+         const initial = configs.slice();
+         const last = () => updates[updates.length - 1].map((f) => f.start + '-' + f.end);
+         reads = reads.slice(0, 5);                       // moved: only J1 loaded
+         const beforeOther = updates.length;
+         b.handlers.featuresloaded({ trackView: { track: { type: 'annotation', name: 'genes' } } });
+         const updatesAfterOther = updates.length - beforeOther;
+         b.handlers.featuresloaded(at.trackView.viewports[0]);
+         const afterRefresh = last();
+         at.trackView.viewports.forEach((v) => { v.referenceFrame.bpPerPixel = 100; });
+         b.handlers.locuschange([]);                      // zoomed past the window
+         const zoomedOut = last();
+         at.trackView.viewports[1].referenceFrame.bpPerPixel = 1;
+         b.handlers.locuschange([]);                      // one locus back in range
+         const oneLocus = last();
+         b.tracks = [jt];                                 // source removed
+         b.handlers.trackremoved(at);
+         const sourceRemoved = last();
+         const n = updates.length;
+         b.handlers.trackremoved(jt);                     // junction track removed
+         const offsDuringDispatch = offs.length;
+         await tick();
+         const updatesAfterRemoval = updates.length - n;
+         handlers.loadSpliceJunctionTrackFromAlignments({
+            elementID: 'igv1', trackName: 'j2', alignmentTrackName: 'missing',
+            uniqueMappingQuality: 10
+         });
+         await tick();
+         // the source goes away while the junction track is loading: the
+         // recount after attaching the listeners clears the arcs
+         let resolveLoad;
+         const updates2 = [];
+         const jt2 = { config: {}, featureSource: { updateFeatures: (f) => updates2.push(f) },
+                       clearCachedFeatures() {}, updateViews() {} };
+         b.tracks = [at];
+         b.loadTrack = (c) => { configs.push(c); b.tracks.push(jt2); return new Promise((r) => { resolveLoad = r; }); };
+         handlers.loadSpliceJunctionTrackFromAlignments({
+            elementID: 'igv1', trackName: 'late', alignmentTrackName: 'bam', uniqueMappingQuality: 10
+         });
+         await tick();
+         const lateConfig = configs[configs.length - 1];
+         const lateInitial = lateConfig.features.length;   // arcs at load time
+         b.tracks = [jt2];
+         resolveLoad(jt2);
+         await tick(); await tick();
+         const sourceGoneWhileLoading = { updates: updates2.length,
+                                          features: updates2.length ? updates2[updates2.length - 1].length : null,
+                                          config: jt2.config.features ? jt2.config.features.length : null,
+                                          initial: lateInitial };
+         // the junction track goes away while loading: no listeners attached
+         b.handlers = {};
+         const jt3 = { config: {} };
+         b.tracks = [at];
+         b.loadTrack = (c) => new Promise((r) => { resolveLoad = r; });
+         handlers.loadSpliceJunctionTrackFromAlignments({
+            elementID: 'igv1', trackName: 'gone', alignmentTrackName: 'bam', uniqueMappingQuality: 10
+         });
+         await tick();
+         resolveLoad(jt3);
+         await tick(); await tick();
+         const listenersForGone = Object.keys(b.handlers).length;
+         results.junctions = { initial, updatesAfterOther, afterRefresh, zoomedOut, oneLocus,
+                               sourceRemoved, offs, offsDuringDispatch,
+                               sourceGoneWhileLoading, listenersForGone,
+                               updatesAfterRemoval,
+                               sessionFeatures: jt.config.features.length,
+                               configsAfterMissing: configs.length,
+                               missingWarned: warnings.some((m) => String(m).includes('missing')) };
+      }
+
       if (scenario === 'early-region-request') {
          // a request replayed during handler registration (before the
          // widget script has finished loading) is answered, not fatal

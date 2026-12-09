@@ -2804,6 +2804,142 @@ loadSpliceJunctionTrackFromURL <-
        files = character(0))
 } # .spliceJunctionUrlTrackPayload
 #-------------------------------------------------------------------------------
+#' load splice junctions counted from a loaded alignment track
+#'
+#' @description draw the splice junctions in the reads of an alignment track
+#' already in the browser (bam or cram), as desktop IGV does. Every \code{N}
+#' (skipped region) in a read's CIGAR adds one read to the junction it spans;
+#' reads with mapping quality \code{uniqueMappingQuality} or more count as
+#' uniquely mapped, the rest as multi-mapped; 255 (mapping quality not
+#' available) counts as multi-mapped too. The strand comes from the
+#' \code{XS} tag, "." where reads have none. Pairs shown with
+#' \code{viewAsPairs} count each mate.
+#'
+#' The counts cover the reads loaded for the current view, as in desktop IGV,
+#' not the whole file, and they are recounted each time the alignment track
+#' loads a new region, the view moves or the alignment track is removed.
+#' Zoomed out past the alignment track's visibility window there are no reads
+#' and so no junctions. They are counted from the reads igv.js keeps after
+#' downsampling (\code{samplingDepth}), so in a dense window the counts, and
+#' the read-count filters in \code{trackConfig}, see fewer reads than the
+#' file has. The alignment track is looked up by name each time, so reloading
+#' it under the same name keeps feeding this track.
+#'
+#' @rdname loadSpliceJunctionTrackFromAlignments
+#' @aliases loadSpliceJunctionTrackFromAlignments
+#'
+#' @param session an environment or list, provided and managed by shiny
+#' @param id character string, the html element id of this widget instance
+#' @param trackName character string, name of the junction track; must differ
+#' from \code{alignmentTrackName}
+#' @param alignmentTrackName character string, name of the alignment track
+#' to count from; load it first
+#' @param uniqueMappingQuality numeric, the lowest mapping quality counted as
+#' a uniquely mapped read; 10 by default, as in desktop IGV
+#' @param trackHeight an integer, 100 (pixels) by default
+#' @param displayMode character, "COLLAPSED", "EXPANDED" or "SQUISHED"
+#' @param deleteTracksOfSameName logical, default TRUE
+#' @param trackConfig a named list of additional igv.js track configuration
+#' options; the junction filters and labels of
+#' \code{loadSpliceJunctionTrackFromURL} apply, e.g.
+#' \code{minUniquelyMappedReads}, \code{minTotalReads},
+#' \code{minSplicedAlignmentOverhang}, \code{labelWith}. The track draws at
+#' every zoom level (\code{visibilityWindow} -1) and its height comes from
+#' \code{trackHeight}, so those two are not read from here.
+#'
+#' @examples
+#' library(igvShiny)
+#' demo_app_file <-
+#'   system.file(package = "igvShiny", "showcase", "igvShinyDemo.R")
+#' if (interactive()) {
+#'   shiny::runApp(demo_app_file)
+#' }
+#'
+#' @return
+#' nothing
+#'
+#' @keywords track_loaders
+#' @export
+
+loadSpliceJunctionTrackFromAlignments <-
+  function(session,
+           id,
+           trackName,
+           alignmentTrackName,
+           uniqueMappingQuality = 10,
+           trackHeight = 100,
+           displayMode = "COLLAPSED",
+           deleteTracksOfSameName = TRUE,
+           trackConfig = list()) {
+    payload <- .alignmentJunctionTrackPayload(
+      trackName, alignmentTrackName,
+      uniqueMappingQuality = uniqueMappingQuality,
+      trackHeight = trackHeight,
+      displayMode = displayMode,
+      trackConfig = trackConfig)
+
+    if (deleteTracksOfSameName) {
+      removeTracksByName(session, id, trackName)
+    }
+
+    state[["userAddedTracks"]] <-
+      unique(c(state[["userAddedTracks"]], trackName))
+
+    msg.to.igv <- c(list(elementID = id), payload$config)
+    session$sendCustomMessage("loadSpliceJunctionTrackFromAlignments",
+                              msg.to.igv)
+
+  } # loadSpliceJunctionTrackFromAlignments
+
+#-------------------------------------------------------------------------------
+#' Build the payload of a splice junction track counted from alignments
+#'
+#' @description The browser-free half of
+#' \code{loadSpliceJunctionTrackFromAlignments}: returns the message body the
+#' handler of that name in igvShiny.js reads. Nothing is written, so
+#' \code{files} is empty.
+#'
+#' @param trackName character string
+#' @param alignmentTrackName character string, the alignment track to count
+#' @param uniqueMappingQuality numeric, lowest MAPQ counted as unique
+#' @param trackHeight an integer, 100 (pixels) by default
+#' @param displayMode character, "COLLAPSED", "EXPANDED" or "SQUISHED"
+#' @param trackConfig a named list of additional igv.js track configuration
+#' options, merged onto the defaults
+#'
+#' @return a list with \code{config}, the message body without
+#' \code{elementID}, and \code{files}, \code{character(0)}
+#'
+#' @keywords internal
+.alignmentJunctionTrackPayload <- function(trackName,
+                                           alignmentTrackName,
+                                           uniqueMappingQuality = 10,
+                                           trackHeight = 100,
+                                           displayMode = "COLLAPSED",
+                                           trackConfig = list()) {
+  checkmate::assert_string(trackName)
+  checkmate::assert_string(alignmentTrackName, min.chars = 1)
+  # the same name would make deleteTracksOfSameName remove the source
+  if (identical(trackName, alignmentTrackName)) {
+    stop("trackName must differ from alignmentTrackName")
+  }
+  checkmate::assert_number(uniqueMappingQuality, lower = 0, upper = 255)
+  checkmate::assert_number(trackHeight, lower = 1, finite = TRUE)
+  checkmate::assert_choice(displayMode,
+                           c("COLLAPSED", "EXPANDED", "SQUISHED"))
+
+  config <- list(
+    trackName = trackName,
+    alignmentTrackName = alignmentTrackName,
+    uniqueMappingQuality = uniqueMappingQuality,
+    trackHeight = trackHeight,
+    displayMode = displayMode
+  )
+
+  list(config = .sanitizeAndMergeOptions(config, trackConfig),
+       files = character(0))
+} # .alignmentJunctionTrackPayload
+#-------------------------------------------------------------------------------
 # The per-junction attributes SpliceJunctionTrack reads off the bed name
 # column, in the spelling igv.js looks for.
 .junctionAttributeColumns <-
