@@ -1453,8 +1453,9 @@ function junctionsFromAlignments(alignments, uniqueMappingQuality) {
 // nothing, so it adds nothing here either. Pairs (viewAsPairs) are unwrapped
 // into their mates, which carry the CIGAR. Two loci over the same region hold
 // the same reads, so records are deduplicated ACROSS viewports only: per key
-// the count from the viewport holding the most is kept. Within one viewport
-// every record counts, even two that look alike (other read groups).
+// (with the read group, as each viewport downsamples on its own) the count
+// from the viewport holding the most is kept. Within one viewport every
+// record counts, even two that look alike.
 function loadedAlignments(track) {
    var best = new Map();
    var window = track.visibilityWindow;
@@ -1466,7 +1467,8 @@ function loadedAlignments(track) {
       var local = new Map();
       function add(a) {
          if (!a) return;
-         var k = [a.chr, a.start, a.readName, a.flags, a.cigar].join("|");
+         var rg = typeof a.getTag === "function" ? a.getTag("RG") : undefined;
+         var k = [a.chr, a.start, a.readName, a.flags, a.cigar, rg].join("|");
          if (!local.has(k)) local.set(k, []);
          local.get(k).push(a);
       }

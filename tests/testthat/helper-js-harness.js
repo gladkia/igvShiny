@@ -581,14 +581,20 @@ function runHarness(jsPath, scenario) {
          // two alike records in one viewport (other read groups): both count
          reads.push(aln('rg', 7000, 100, 60));
          reads.push(aln('rg', 7000, 100, 60));
+         // alike reads of two read groups, one in each viewport (each viewport
+         // downsamples on its own): both count
+         const rgRead = (g) => Object.assign(aln('shared', 8000, 100, 60),
+                                             { getTag: (t) => (t === 'RG' ? g : undefined) });
          // a pair (viewAsPairs) counts through its mates
          reads.push({ paired: true, firstAlignment: aln('p', 6000, 50, 60),
                       secondAlignment: aln('p2', 6400, 50, 60) });
          const at = { type: 'alignment', name: 'bam', visibilityWindow: 30000 };
-         const mkVp = () => ({ referenceFrame: { bpPerPixel: 1 }, getWidth: () => 1000,
-                               get cachedFeatures() { return { allAlignments: () => reads }; } });
+         const mkVp = (extra) => ({ referenceFrame: { bpPerPixel: 1 }, getWidth: () => 1000,
+                               get cachedFeatures() {
+                                  return { allAlignments: () => reads.concat(extra ? [extra] : []) };
+                               } });
          // two loci over the same reads: each read is counted once
-         at.trackView = { viewports: [mkVp(), mkVp()], track: at };
+         at.trackView = { viewports: [mkVp(rgRead('a')), mkVp(rgRead('b'))], track: at };
          at.trackView.viewports.forEach((v) => { v.trackView = at.trackView; });
          const updates = [];
          const jt = { config: {}, featureSource: { updateFeatures: (f) => updates.push(f) },
@@ -634,18 +640,24 @@ function runHarness(jsPath, scenario) {
          // the source goes away while the junction track is loading: the
          // recount after attaching the listeners clears the arcs
          let resolveLoad;
-         const jt2 = { config: {}, featureSource: { updateFeatures: (f) => updates.push(f) },
+         const updates2 = [];
+         const jt2 = { config: {}, featureSource: { updateFeatures: (f) => updates2.push(f) },
                        clearCachedFeatures() {}, updateViews() {} };
          b.tracks = [at];
-         b.loadTrack = (c) => { b.tracks.push(jt2); return new Promise((r) => { resolveLoad = r; }); };
+         b.loadTrack = (c) => { configs.push(c); b.tracks.push(jt2); return new Promise((r) => { resolveLoad = r; }); };
          handlers.loadSpliceJunctionTrackFromAlignments({
             elementID: 'igv1', trackName: 'late', alignmentTrackName: 'bam', uniqueMappingQuality: 10
          });
          await tick();
+         const lateConfig = configs[configs.length - 1];
+         const lateInitial = lateConfig.features.length;   // arcs at load time
          b.tracks = [jt2];
          resolveLoad(jt2);
          await tick(); await tick();
-         const sourceGoneWhileLoading = last();
+         const sourceGoneWhileLoading = { updates: updates2.length,
+                                          features: updates2.length ? updates2[updates2.length - 1].length : null,
+                                          config: jt2.config.features ? jt2.config.features.length : null,
+                                          initial: lateInitial };
          // the junction track goes away while loading: no listeners attached
          b.handlers = {};
          const jt3 = { config: {} };
