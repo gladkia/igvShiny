@@ -1,7 +1,13 @@
 # Changelog
 
-## igvShiny 1.11.10 - 2026-12-09
+## igvShiny 1.11.11 - 2026-12-09
 
+- Add a showcase button that counts PTPRC splice junctions from a
+  long-read RNA-seq bam
+  ([\#149](https://github.com/gladkia/igvShiny/issues/149))
+- Fix the showcase junction labels: igv.js reads labelWith
+  “uniqueReadCount”, not “uniquelyMapped” \## igvShiny 1.11.10 -
+  2026-12-09
 - Add loadSpliceJunctionTrackFromAlignments: splice junctions counted
   from the reads of an alignment track
   ([\#149](https://github.com/gladkia/igvShiny/issues/149))
