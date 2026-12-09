@@ -1,3 +1,8 @@
+## igvShiny 1.11.9 - 2026-12-09
+* Move the gwas and http-genome demos, vignette and examples off the dead gladki.pl host (#191)
+* Use the igv.js GWAS Catalog sample for the remote gwas track and its columns 12, 13 and 28
+* Switch the http-mode ribosomal genome to inst/extdata on raw.githubusercontent.com at a pinned commit
+
 ## igvShiny 1.11.8 - 2026-12-08
 * Fix loadBamTrackFromLocalData and GenomicAlignmentTrack to serve the bam with HTTP Range, not from tracks/ (#216)
 * Allow a module session_proxy in loadBamTrackFromLocalFile
