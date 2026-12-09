@@ -1,7 +1,9 @@
 # Changelog
 
-## igvShiny 1.11.12 - 2026-12-09
+## igvShiny 1.11.13 - 2026-12-09
 
+- Fix zoomIn/zoomOut sent right after showGenomicRegion: they now wait
+  for its search to land \## igvShiny 1.11.12 - 2026-12-09
 - Fix quantitative tracks ignoring autoscale = FALSE, min and max:
   autoscaleGroup -1 reached igv.js \## igvShiny 1.11.11 - 2026-12-09
 - Add a showcase button that counts PTPRC splice junctions from a

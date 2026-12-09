@@ -7,7 +7,7 @@
 
     <a class="navbar-brand me-2" href="../index.html">igvShiny</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">1.11.12</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">1.11.13</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -39,8 +39,9 @@
     </div>
 
     <div class="section level2">
-<h2 class="pkg-version" data-toc-text="1.11.12" id="igvshiny-11112---2026-12-09">igvShiny 1.11.12 - 2026-12-09<a class="anchor" aria-label="anchor" href="#igvshiny-11112---2026-12-09"></a></h2>
-<ul><li>Fix quantitative tracks ignoring autoscale = FALSE, min and max: autoscaleGroup -1 reached igv.js ## igvShiny 1.11.11 - 2026-12-09</li>
+<h2 class="pkg-version" data-toc-text="1.11.13" id="igvshiny-11113---2026-12-09">igvShiny 1.11.13 - 2026-12-09<a class="anchor" aria-label="anchor" href="#igvshiny-11113---2026-12-09"></a></h2>
+<ul><li>Fix zoomIn/zoomOut sent right after showGenomicRegion: they now wait for its search to land ## igvShiny 1.11.12 - 2026-12-09</li>
+<li>Fix quantitative tracks ignoring autoscale = FALSE, min and max: autoscaleGroup -1 reached igv.js ## igvShiny 1.11.11 - 2026-12-09</li>
 <li>Add a showcase button that counts PTPRC splice junctions from a long-read RNA-seq bam (<a href="https://github.com/gladkia/igvShiny/issues/149" class="external-link">#149</a>)</li>
 <li>Fix the showcase junction labels: igv.js reads labelWith “uniqueReadCount”, not “uniquelyMapped” ## igvShiny 1.11.10 - 2026-12-09</li>
 <li>Add loadSpliceJunctionTrackFromAlignments: splice junctions counted from the reads of an alignment track (<a href="https://github.com/gladkia/igvShiny/issues/149" class="external-link">#149</a>)</li>
