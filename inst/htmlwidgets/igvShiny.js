@@ -760,15 +760,21 @@ addBrowserMessageHandler("showGenomicRegion",
         // before the async search lands, made a request already in the emitted
         // "chr:start-end" form look like a duplicate, and currentGenomicRegion
         // never fired for it.
-        // a getGenomicRegion request with a requestId waits for every search
-        // issued before it on this browser. Each search is settled on its own
-        // (a rejected one must neither block the reply nor end the wait
-        // before an earlier, slower search lands); a re-render starts over.
-        var search = Promise.resolve(igvBrowser.search(message.region))
-           .catch(function(err) { console.warn("igvShiny: search failed: " + err); });
+        // Searches on one browser run one after another: igv.js moves to
+        // whichever search lands last, so two in flight let a slow first one
+        // (a gene name looked up remotely, a whole chromosome) undo the
+        // second. A getGenomicRegion request with a requestId waits for this
+        // chain. A failed search is logged and does not stop the next one;
+        // a queued search is dropped if the browser was re-rendered.
         var previous = (container.igvSearch && container.igvSearch.browser === igvBrowser)
-           ? container.igvSearch.done : undefined;
-        container.igvSearch = {browser: igvBrowser, done: Promise.all([previous, search])};
+           ? container.igvSearch.done : Promise.resolve();
+        var search = previous
+           .then(function() {
+              if (container.igvBrowser !== igvBrowser) return undefined;
+              return igvBrowser.search(message.region);
+           })
+           .catch(function(err) { console.warn("igvShiny: search failed: " + err); });
+        container.igvSearch = {browser: igvBrowser, done: search};
         serveRegionRequests(elementID);
         });
 

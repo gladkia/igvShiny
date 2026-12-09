@@ -778,7 +778,9 @@ function runHarness(jsPath, scenario) {
          await tick(); await tick();
          const second = inputs.slice();
          inputs.length = 0;
-         // a slow search, then a failing one: the reply waits for the slow one
+         // a slow search, then a failing one: the reply waits for both, and
+         // the failure neither blocks it nor moves the view (searches run
+         // one after another, so the failing one starts once the slow lands)
          const settle = [];
          browser.search = (region) => new Promise((res, rej) => {
             settle.push({ region, res, rej });
@@ -786,12 +788,13 @@ function runHarness(jsPath, scenario) {
          handlers.showGenomicRegion({ elementID: 'igv1', region: 'chr3:1-100' });
          handlers.showGenomicRegion({ elementID: 'igv1', region: 'bogus' });
          handlers.getGenomicRegion({ elementID: 'igv1', requestId: 3 });
-         settle[1].rej(new Error('not found'));
          await tick(); await tick();
-         const afterFailedSearch = inputs.length;
          browser.referenceFrameList = [{ chr: 'chr3', start: 0, end: 100 }];
          settle[0].res();
          await tick(); await tick();
+         const afterFailedSearch = inputs.length;
+         settle[1].rej(new Error('not found'));
+         await tick(); await tick(); await tick();
          const third = inputs.slice();
          inputs.length = 0;
          const replies = () => inputs.filter((i) => i.key.startsWith('currentGenomicRegionReply'));
@@ -808,7 +811,11 @@ function runHarness(jsPath, scenario) {
          pend[0].res(fresh);
          await tick(); await tick(); await tick();
          const fourth = replies();
-         settle[2].res();               // the old search lands late: no second reply
+         // the old search lands late (if it started at all: a search queued
+         // behind others is dropped once the browser is re-rendered)
+         const oldSearch = settle.find((x) => x.region === 'chr4:1-100');
+         if (oldSearch) oldSearch.res();
+         const oldSearchStarted = oldSearch !== undefined;
          await tick(); await tick();
          const fourthAfterOld = replies().length;
          inputs.length = 0;
@@ -819,7 +826,8 @@ function runHarness(jsPath, scenario) {
          handlers.getGenomicRegion({ elementID: 'igv1', requestId: 5 });
          pend.length = 0;
          w.renderValue(opts('b'));
-         settle[settle.length - 1].res();
+         const chr5 = settle.find((x) => x.region === 'chr5:1-100');
+         if (chr5) chr5.res();
          await tick(); await tick();
          w.renderValue(opts('c'));
          const third2 = mkBrowser('c');
@@ -833,12 +841,13 @@ function runHarness(jsPath, scenario) {
          third2.search = (region) => new Promise((res) => settle.push({ region, res }));
          handlers.showGenomicRegion({ elementID: 'igv1', region: 'chr6:1-100' });
          handlers.getGenomicRegion({ elementID: 'igv1', requestId: 6 });
+         await tick();                  // the search starts once the chain lets it
          const replacement = makeElement('igv1');
          replacement.igvBrowser = mkBrowser('replacement');
          replacement.igvBrowser.referenceFrameList = [{ chr: 'chr9', start: 0, end: 90 }];
          const prevLookup = global.document.getElementById;
          global.document.getElementById = (id) => (id === 'igv1' ? replacement : prevLookup(id));
-         settle[settle.length - 1].res();
+         settle.find((x) => x.region === 'chr6:1-100').res();
          await tick(); await tick(); await tick();
          // the mounted replacement is ready and idle: it answers request 6
          // without waiting for another request
@@ -857,6 +866,7 @@ function runHarness(jsPath, scenario) {
             duringSearch: duringSearch,
             second: second,
             afterFailedSearch: afterFailedSearch,
+            oldSearchStarted: oldSearchStarted,
             third: third,
             duringRerender: duringRerender,
             fourth: fourth,
@@ -903,6 +913,46 @@ function runHarness(jsPath, scenario) {
             after: events.slice(),
             zoomReturnsNothing: zoomReturn === undefined,
             replies: inputs.filter((i) => i.key.startsWith('currentGenomicRegionReply'))
+         };
+      }
+
+      if (scenario === 'search-order') {
+         // Only on request: two showGenomicRegion calls in a row land in the
+         // order they were sent, so the last one wins however long the
+         // first search takes
+         pend.length = 0;
+         inputs.length = 0;
+         const events = [];
+         const finish = {};
+         const browser = mkBrowser('hg19');
+         browser.referenceFrameList = [{ chr: 'chr1', start: 0, end: 100 }];
+         browser.search = (region) => {
+            events.push('start ' + region);
+            return new Promise((res) => {
+               finish[region] = () => {
+                  events.push('end ' + region);
+                  browser.referenceFrameList = [{ chr: 'chr22', start: 0, end: region.length }];
+                  res();
+               };
+            });
+         };
+         w.renderValue(opts('hg19'));
+         pend[0].res(browser);
+         await tick(); await tick();
+         const firstReturn = handlers.showGenomicRegion({ elementID: 'igv1', region: 'chr22' });
+         handlers.showGenomicRegion({ elementID: 'igv1', region: 'chr22:50301422-50312106' });
+         await tick(); await tick();
+         const beforeFirst = events.slice();
+         finish['chr22']();
+         await tick(); await tick(); await tick();
+         const afterFirst = events.slice();
+         if (finish['chr22:50301422-50312106']) finish['chr22:50301422-50312106']();
+         await tick(); await tick();
+         results.searchOrder = {
+            beforeFirst: beforeFirst,
+            afterFirst: afterFirst,
+            after: events.slice(),
+            returnsNothing: firstReturn === undefined
          };
       }
 
