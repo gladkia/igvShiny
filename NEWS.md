@@ -1,3 +1,5 @@
+## igvShiny 1.11.16 - 2026-12-09
+* Fix local bam tracks failing with 416 on zoom: answer an end-before-start Range with an empty 200
 ## igvShiny 1.11.15 - 2026-12-09
 * Fix showGenomicRegion calls in a row landing out of order: each search now waits for the previous one
 ## igvShiny 1.11.13 - 2026-12-09

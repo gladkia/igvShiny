@@ -80,6 +80,20 @@
     # Standard range: "bytes=start-end" or "bytes=start-"
     parts <- regmatches(rangeVal, regexec("^([0-9]+)-([0-9]*)$", rangeVal))[[1]]
     start <- suppressWarnings(as.numeric(parts[2]))
+    # end before start is an invalid spec (RFC 7233 2.1). igv.js sends one
+    # when its BGZF cache asks for the tail past EOF of a small bam
+    # ("bytes=76032-36160" for a 36 kB file); 416 aborts the track, while a
+    # 200 is sliced to [start, ...) by igv.js, i.e. to nothing. The body is
+    # left empty instead of the whole file, which could be gigabytes.
+    if (nzchar(parts[3]) &&
+        isTRUE(suppressWarnings(as.numeric(parts[3])) < start)) {
+      return(shiny::httpResponse(
+        status = 200L,
+        content_type = "application/octet-stream",
+        content = raw(0),
+        headers = defaultHeaders
+      ))
+    }
     if (is.na(start) || start < 0 || start >= fileSize) {
       return(rangeNotSatisfiable())
     }
@@ -90,9 +104,6 @@
       end <- fileSize - 1
     }
     end <- min(end, fileSize - 1)
-    if (end < start) {
-      return(rangeNotSatisfiable())
-    }
   } else {
     # Malformed range header: per RFC 7233, ignore and serve 200 OK
     return(serveFullFile())
