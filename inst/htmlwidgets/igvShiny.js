@@ -1603,12 +1603,32 @@ addBrowserMessageHandler("getTrackNames",
 //------------------------------------------------------------------------------------------------------------------------
 // zoomIn / zoomOut: view-level operations, like showGenomicRegion - they do
 // not read or change the track list, so they stay out of the track queue and
-// are not held behind a slow load. igv.js zoomIn()/zoomOut() return nothing.
+// are not held behind a slow load. They do wait for the searches issued
+// before them: showGenomicRegion("APOE") then zoomOut() back to back (igvR's
+// v01 vignette) let the search land after the zoom and undo it. The zoom
+// joins the search chain, so a later getGenomicRegion request waits for it.
+// Returns nothing: a promise handed back to Shiny would stall its dispatcher.
+function zoomAfterSearches(elementID, zoom)
+{
+   var container = document.getElementById(elementID);
+   var igvBrowser = container.igvBrowser;
+   var previous = (container.igvSearch && container.igvSearch.browser === igvBrowser)
+      ? container.igvSearch.done : undefined;
+   if (!previous) {
+      zoom(igvBrowser);
+      return;
+   }
+   var done = previous.then(function() {
+      var now = document.getElementById(elementID);
+      if (now && now.igvBrowser === igvBrowser) zoom(igvBrowser);
+   });
+   container.igvSearch = {browser: igvBrowser, done: done};
+}
+
 addBrowserMessageHandler("zoomIn",
 
    function(message){
-      var igvBrowser = document.getElementById(message.elementID).igvBrowser;
-      igvBrowser.zoomIn();
+      zoomAfterSearches(message.elementID, function(b) { b.zoomIn(); });
    }
 
 ); // zoomIn
@@ -1616,8 +1636,7 @@ addBrowserMessageHandler("zoomIn",
 addBrowserMessageHandler("zoomOut",
 
    function(message){
-      var igvBrowser = document.getElementById(message.elementID).igvBrowser;
-      igvBrowser.zoomOut();
+      zoomAfterSearches(message.elementID, function(b) { b.zoomOut(); });
    }
 
 ); // zoomOut

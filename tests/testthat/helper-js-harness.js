@@ -868,6 +868,44 @@ function runHarness(jsPath, scenario) {
          };
       }
 
+      if (scenario === 'zoom-after-search') {
+         // Only on request: a zoom sent right after showGenomicRegion runs
+         // once the search lands, and getGenomicRegion waits for the zoom
+         pend.length = 0;
+         inputs.length = 0;
+         const events = [];
+         let finishSearch;
+         const browser = mkBrowser('hg38');
+         browser.referenceFrameList = [{ chr: 'chr1', start: 0, end: 100 }];
+         browser.search = (region) => new Promise((res) => {
+            finishSearch = () => { events.push('search ' + region); res(); };
+         });
+         browser.zoomOut = () => {
+            events.push('zoomOut');
+            browser.referenceFrameList = [{ chr: 'chr19', start: 0, end: 2000 }];
+         };
+         browser.zoomIn = () => { events.push('zoomIn'); };
+         w.renderValue(opts('hg38'));
+         pend[0].res(browser);
+         await tick(); await tick();
+         handlers.zoomIn({ elementID: 'igv1' });     // idle: zooms at once
+         const idle = events.slice();
+         handlers.showGenomicRegion({ elementID: 'igv1', region: 'APOE' });
+         const zoomReturn = handlers.zoomOut({ elementID: 'igv1' });
+         handlers.getGenomicRegion({ elementID: 'igv1', requestId: 1 });
+         await tick(); await tick();
+         const beforeSearch = events.slice();
+         finishSearch();
+         await tick(); await tick(); await tick();
+         results.zoomAfterSearch = {
+            idle: idle,
+            beforeSearch: beforeSearch,
+            after: events.slice(),
+            zoomReturnsNothing: zoomReturn === undefined,
+            replies: inputs.filter((i) => i.key.startsWith('currentGenomicRegionReply'))
+         };
+      }
+
       if (scenario === 'm2-methods') {
          // Only on request: the six M2 stage 5 handlers. getTrackNames and
          // setTrackHeight must not overtake a pending load (the #209 queue),

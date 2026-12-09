@@ -146,3 +146,25 @@ test_that("a getGenomicRegion request replayed at handler registration is answer
   expect_identical(lapply(res$replies, `[[`, "value"),
                    list(list(requestId = 1L, region = "chr1:10-20")))
 })
+
+test_that("a zoom right after showGenomicRegion waits for the search", {
+  skip_if_not(nzchar(Sys.which("node")), "Node.js not available")
+  binding <- system.file("htmlwidgets", "igvShiny.js", package = "igvShiny")
+  harness <- test_path("helper-js-harness.js")
+  out <- system2(Sys.which("node"),
+                 args = c(shQuote(harness), shQuote(binding),
+                          "zoom-after-search"),
+                 stdout = TRUE)
+  res <- jsonlite::fromJSON(paste(out, collapse = "\n"),
+                            simplifyVector = FALSE)$zoomAfterSearch
+  # no search pending: the zoom runs at once
+  expect_identical(unlist(res$idle), "zoomIn")
+  # igvR sends both back to back: the zoom must not run before the search
+  # lands, or the search undoes it
+  expect_identical(unlist(res$beforeSearch), "zoomIn")
+  expect_identical(unlist(res$after), c("zoomIn", "search APOE", "zoomOut"))
+  expect_true(res$zoomReturnsNothing)
+  # the region reply comes after the zoom, not after the search alone
+  expect_length(res$replies, 1L)
+  expect_identical(res$replies[[1]]$value$region, "chr19:1-2000")
+})
