@@ -98,7 +98,8 @@ ui <- page_sidebar(
         demoButton("addBedGraphTrackFromURLButton", "BedGraph (URL)", "chart-area", "btn-outline-secondary"),
         demoButton("addBamViaHttpButton", "BAM (URL)", "dna", "btn-outline-secondary"),
         demoButton("addCramViaHttpButton", "CRAM (URL)", "dna", "btn-outline-secondary"),
-        demoButton("addSpliceJunctionTrackButton", "Splice junctions (URL)", "bezier-curve", "btn-outline-secondary")
+        demoButton("addSpliceJunctionTrackButton", "Splice junctions (URL)", "bezier-curve", "btn-outline-secondary"),
+        demoButton("addJunctionsFromReadsButton", "Junctions from reads (URL)", "bezier-curve", "btn-outline-secondary")
       ),
 
       accordion_panel(
@@ -254,7 +255,23 @@ server <- function(input, output, session) {
       session, id = "igvShiny_0", trackName = "sampleA junctions",
       url = sprintf("%s/%s.SJ.out.bed.gz", base.url, stem),
       indexURL = sprintf("%s/%s.SJ.out.bed.gz.tbi", base.url, stem),
-      trackConfig = list(colorBy = "motif", labelWith = "uniquelyMapped"))
+      trackConfig = list(colorBy = "motif", labelWith = "uniqueReadCount"))
+  })
+
+  observeEvent(input$addJunctionsFromReadsButton, {
+    # no junction file here: the arcs are counted from the reads igv.js has
+    # loaded, and recounted as the view moves. Long-read RNA-seq of PTPRC,
+    # aligned to hg38; 30 kb is the bam's visibility window, so the view is 20 kb
+    showGenomicRegion(session, id = "igvShiny_0", "chr1:198,695,000-198,715,000")
+    url <- paste0("https://raw.githubusercontent.com/igvteam/igv-data/main/",
+                  "data/test/bam/long_read_trasncriptomics/ptprc.bam")
+    loadBamTrackFromURL(session, id = "igvShiny_0", trackName = "PTPRC reads",
+                        bamURL = url, indexURL = sprintf("%s.bai", url),
+                        displayMode = "SQUISHED")
+    loadSpliceJunctionTrackFromAlignments(
+      session, id = "igvShiny_0", trackName = "PTPRC junctions",
+      alignmentTrackName = "PTPRC reads",
+      trackConfig = list(minUniquelyMappedReads = 2))
   })
 
   observeEvent(input$removeTrackByNameButton, {
