@@ -548,3 +548,64 @@ test_that("loadTrack builds the payload before removing", {
     loadTrack(s, id, track, validateReference = FALSE)
   })
 })
+
+test_that("loadSpliceJunctionTrackFromAlignments names the alignment track (#149)", {
+  session <- fake_session()
+  loadSpliceJunctionTrackFromAlignments(
+    session, ELEMENT_ID, "junctions", "bam",
+    trackConfig = list(minUniquelyMappedReads = 2, labelWith = "uniqueReadCount")
+  )
+  msg <- last_message(session, "loadSpliceJunctionTrackFromAlignments")
+  expect_equal(msg$elementID, ELEMENT_ID)
+  expect_equal(msg$trackName, "junctions")
+  expect_equal(msg$alignmentTrackName, "bam")
+  expect_equal(msg$uniqueMappingQuality, 10)
+  expect_equal(msg$displayMode, "COLLAPSED")
+  expect_equal(msg$minUniquelyMappedReads, 2)
+  expect_equal(msg$labelWith, "uniqueReadCount")
+})
+
+test_that("loadSpliceJunctionTrackFromAlignments rejects bad arguments (#149)", {
+  session <- fake_session()
+  expect_error(loadSpliceJunctionTrackFromAlignments(session, ELEMENT_ID, "j", ""))
+  expect_error(loadSpliceJunctionTrackFromAlignments(session, ELEMENT_ID, "j", "bam",
+                                                     uniqueMappingQuality = 300))
+  expect_error(loadSpliceJunctionTrackFromAlignments(session, ELEMENT_ID, "j", "bam",
+                                                     displayMode = "FULL"))
+  expect_length(sent_messages(session, "loadSpliceJunctionTrackFromAlignments"), 0L)
+})
+
+test_that("junctions are counted from the loaded alignments and follow reloads (#149)", {
+  skip_if_not(nzchar(Sys.which("node")), "Node.js not available")
+  binding <- system.file("htmlwidgets", "igvShiny.js", package = "igvShiny")
+  harness <- test_path("helper-js-harness.js")
+  out <- system2(Sys.which("node"),
+                 args = c(shQuote(harness), shQuote(binding),
+                          "junctions-from-alignments"),
+                 stdout = TRUE)
+  res <- jsonlite::fromJSON(paste(out, collapse = "\n"),
+                            simplifyVector = FALSE)$junctions
+  cfg <- res$initial[[1]]
+  expect_identical(cfg$type, "junction")
+  expect_identical(cfg$visibilityWindow, -1L)
+  expect_false(any(c("alignmentTrackName", "uniqueMappingQuality",
+                     "elementID") %in% names(cfg)))
+  expect_identical(cfg$minUniquelyMappedReads, 2L)
+  counts <- vapply(cfg$features, function(f) {
+    paste(f$start, f$end, f$strand, f$attributes$uniquely_mapped,
+          f$attributes$multi_mapped)
+  }, "")
+  # MAPQ 0 and 255 count as multi-mapped, the D gap is no junction, the
+  # strand is the XS tag or "." and a read seen by two viewports counts once
+  expect_identical(counts, c("1000 1500 . 5 0", "2000 2300 . 3 2",
+                             "3000 3100 - 1 0"))
+  # another track's load is ignored; the alignment track's recounts
+  expect_length(res$afterRefresh, 1L)
+  expect_length(res$afterRefresh[[1]], 1L)
+  # with the junction track gone the listener detaches instead of updating
+  expect_identical(res$offs, list("featuresloaded"))
+  expect_identical(res$updatesAfterRemoval, 1L)
+  # an unknown alignment track loads nothing and says so
+  expect_identical(res$configsAfterMissing, 1L)
+  expect_true(res$missingWarned)
+})

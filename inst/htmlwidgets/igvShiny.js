@@ -1405,6 +1405,114 @@ addBrowserMessageHandler("loadSpliceJunctionTrackFromURL",
 
 );  // loadSpliceJunctionTrackFromURL
 //------------------------------------------------------------------------------------------------------------------------
+// Splice junctions derived from the alignments an alignment track has loaded
+// (#149). igv.js draws junctions only from a junction file; this counts the
+// N (skip) gaps of the loaded reads, as desktop IGV does, and hands the result
+// to a junction track as in-memory features. Only the loaded window is
+// counted, so the counts follow the view, not the whole file.
+function junctionStrand(alignment) {
+   var xs = typeof alignment.getTag === "function" ? alignment.getTag("XS") : undefined;
+   return (xs === "+" || xs === "-") ? xs : ".";
+}
+
+function junctionsFromAlignments(alignments, uniqueMappingQuality) {
+   var byKey = new Map();
+   alignments.forEach(function(a) {
+      if (!a || !a.gaps || !a.blocks) return;
+      var unique = typeof a.mq === "number" && a.mq !== 255 && a.mq >= uniqueMappingQuality;
+      var strand = junctionStrand(a);
+      a.gaps.forEach(function(g) {
+         if (!g || g.type !== "N" || !(g.len > 0)) return;   // D (deletion) is no junction
+         var end = g.start + g.len, left = 0, right = 0;
+         a.blocks.forEach(function(b) {
+            if (!b || b.type === "S" || b.type === "H" || b.type === "I") return;
+            if (b.start + b.len === g.start && b.len > left) left = b.len;
+            if (b.start === end && b.len > right) right = b.len;
+         });
+         var key = a.chr + ":" + g.start + ":" + end + ":" + strand;
+         var j = byKey.get(key);
+         if (!j) {
+            j = {chr: a.chr, start: g.start, end: end, strand: strand, unique: 0, multi: 0, overhang: 0};
+            byKey.set(key, j);
+         }
+         if (unique) j.unique++; else j.multi++;
+         j.overhang = Math.max(j.overhang, Math.min(left, right));
+      });
+   });
+   return Array.from(byKey.values()).map(function(j) {
+      return {chr: j.chr, start: j.start, end: j.end, strand: j.strand,
+              score: j.unique + j.multi,
+              attributes: {uniquely_mapped: String(j.unique),
+                           multi_mapped: String(j.multi),
+                           maximum_spliced_alignment_overhang: String(j.overhang)}};
+   });
+}
+
+// Reads seen by any viewport of the alignment track, each once: with two
+// loci showing the same region the read would otherwise count twice.
+function loadedAlignments(track) {
+   var seen = new Set(), all = [];
+   track.trackView.viewports.forEach(function(vp) {
+      var c = vp.cachedFeatures;
+      if (!c || typeof c.allAlignments !== "function") return;
+      c.allAlignments().forEach(function(a) {
+         var k = a.readName + "|" + a.start + "|" + a.flags;
+         if (!seen.has(k)) { seen.add(k); all.push(a); }
+      });
+   });
+   return all;
+}
+
+function findAlignmentTrack(igvBrowser, name) {
+   return igvBrowser.tracks.find(function(t) { return t.type === "alignment" && t.name === name; });
+}
+
+addBrowserMessageHandler("loadSpliceJunctionTrackFromAlignments",
+
+   function(message){
+      igvshiny_log("=== loadSpliceJunctionTrackFromAlignments");
+      igvshiny_log(message)
+      var igvBrowser = document.getElementById(message.elementID).igvBrowser;
+      var source = message.alignmentTrackName;
+      var mq = message.uniqueMappingQuality;
+      var at = findAlignmentTrack(igvBrowser, source);
+      if (!at) {
+         console.warn("igvShiny: no alignment track named " + source + "; junctions not loaded");
+         return;
+      }
+      var config = {type: "junction",
+                    name: message.trackName,
+                    features: junctionsFromAlignments(loadedAlignments(at), mq),
+                    displayMode: message.displayMode,
+                    visibilityWindow: -1,
+                    order: Number.MAX_VALUE,
+                    height: message.trackHeight};
+      config = mergeExtraParameters(config, message);
+      delete config.alignmentTrackName;
+      delete config.uniqueMappingQuality;
+
+      return igvBrowser.loadTrack(config).then(function(jt) {
+         // The alignment track reloads on every move outside its loaded
+         // window; recount then. It is looked up by name each time, so a bam
+         // reloaded under the same name keeps feeding this track. igv.js
+         // spreads the event arguments: the handler gets the viewport.
+         function refresh(vp) {
+            if (igvBrowser.tracks.indexOf(jt) < 0) {
+               igvBrowser.off("featuresloaded", refresh);   // junction track removed
+               return;
+            }
+            var track = vp && vp.trackView ? vp.trackView.track : undefined;
+            if (!track || track.type !== "alignment" || track.name !== source) return;
+            jt.featureSource.updateFeatures(junctionsFromAlignments(loadedAlignments(track), mq));
+            jt.clearCachedFeatures();
+            jt.updateViews();
+         }
+         igvBrowser.on("featuresloaded", refresh);
+      });
+      } // function
+
+);  // loadSpliceJunctionTrackFromAlignments
+//------------------------------------------------------------------------------------------------------------------------
 // Reply helper for the requesting handlers below (getTrackNames, saveToSVG).
 // prefix carries its trailing dot, as in currentGenomicRegionEventNames:
 // "trackNamesReply." for a request with an id, "trackNames." for the event
