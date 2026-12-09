@@ -59,6 +59,8 @@
   data.frame
 - [`loadSegTrack()`](https://gladkia.github.io/igvShiny/reference/loadSEGTrack.md)
   : load a seg track provided as a data.frame
+- [`loadSpliceJunctionTrackFromAlignments()`](https://gladkia.github.io/igvShiny/reference/loadSpliceJunctionTrackFromAlignments.md)
+  : load splice junctions counted from a loaded alignment track
 - [`loadSpliceJunctionTrackFromLocalData()`](https://gladkia.github.io/igvShiny/reference/loadSpliceJunctionTrackFromLocalData.md)
   : load a splice junction track from a data.frame
 - [`loadSpliceJunctionTrackFromURL()`](https://gladkia.github.io/igvShiny/reference/loadSpliceJunctionTrackFromURL.md)

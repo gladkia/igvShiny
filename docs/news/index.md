@@ -1,7 +1,13 @@
 # Changelog
 
-## igvShiny 1.11.9 - 2026-12-09
+## igvShiny 1.11.10 - 2026-12-09
 
+- Add loadSpliceJunctionTrackFromAlignments: splice junctions counted
+  from the reads of an alignment track
+  ([\#149](https://github.com/gladkia/igvShiny/issues/149))
+- Update the junction counts whenever the alignment track loads a new
+  region; MAPQ under 10 counts as multi-mapped \## igvShiny 1.11.9 -
+  2026-12-09
 - Move the gwas and http-genome demos, vignette and examples off the
   dead gladki.pl host
   ([\#191](https://github.com/gladkia/igvShiny/issues/191))

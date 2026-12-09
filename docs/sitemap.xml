@@ -19,6 +19,7 @@
 <url><loc>https://gladkia.github.io/igvShiny/reference/checkReferenceCompatibility.html</loc></url>
 <url><loc>https://gladkia.github.io/igvShiny/reference/display.html</loc></url>
 <url><loc>https://gladkia.github.io/igvShiny/reference/dot-alignmentConfig.html</loc></url>
+<url><loc>https://gladkia.github.io/igvShiny/reference/dot-alignmentJunctionTrackPayload.html</loc></url>
 <url><loc>https://gladkia.github.io/igvShiny/reference/dot-assertRequestId.html</loc></url>
 <url><loc>https://gladkia.github.io/igvShiny/reference/dot-bamLocalDataTrackPayload.html</loc></url>
 <url><loc>https://gladkia.github.io/igvShiny/reference/dot-bamUrlTrackPayload.html</loc></url>
@@ -89,6 +90,7 @@
 <url><loc>https://gladkia.github.io/igvShiny/reference/loadGenomeAnnotationTrack.html</loc></url>
 <url><loc>https://gladkia.github.io/igvShiny/reference/loadGwasTrack.html</loc></url>
 <url><loc>https://gladkia.github.io/igvShiny/reference/loadSEGTrack.html</loc></url>
+<url><loc>https://gladkia.github.io/igvShiny/reference/loadSpliceJunctionTrackFromAlignments.html</loc></url>
 <url><loc>https://gladkia.github.io/igvShiny/reference/loadSpliceJunctionTrackFromLocalData.html</loc></url>
 <url><loc>https://gladkia.github.io/igvShiny/reference/loadSpliceJunctionTrackFromURL.html</loc></url>
 <url><loc>https://gladkia.github.io/igvShiny/reference/loadTrack.html</loc></url>
