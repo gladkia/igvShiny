@@ -1,5 +1,14 @@
 # Changelog
 
+## igvShiny 1.11.8 - 2026-12-08
+
+- Fix loadBamTrackFromLocalData and GenomicAlignmentTrack to serve the
+  bam with HTTP Range, not from tracks/
+  ([\#216](https://github.com/gladkia/igvShiny/issues/216))
+- Allow a module session_proxy in loadBamTrackFromLocalFile
+- Avoid R’s RNG in serveLocalFile names, so a user’s set.seed() stream
+  stays intact (igvR#74)
+
 ## igvShiny 1.11.7 - 2026-12-07
 
 - Add setTrackClickFunction to replace the feature-click popover with a
