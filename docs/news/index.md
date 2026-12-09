@@ -1,7 +1,9 @@
 # Changelog
 
-## igvShiny 1.11.13 - 2026-12-09
+## igvShiny 1.11.15 - 2026-12-09
 
+- Fix showGenomicRegion calls in a row landing out of order: each search
+  now waits for the previous one \## igvShiny 1.11.13 - 2026-12-09
 - Fix zoomIn/zoomOut sent right after showGenomicRegion: they now wait
   for its search to land \## igvShiny 1.11.12 - 2026-12-09
 - Fix quantitative tracks ignoring autoscale = FALSE, min and max:
