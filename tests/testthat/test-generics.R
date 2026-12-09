@@ -107,6 +107,8 @@ test_that("getGenomicRegion with a requestId answers once, fresh, on its own inp
                    list(requestId = 2L, region = "chr2:10-60"))
   # a failing search issued after a slow one does not end the wait early
   expect_identical(res$afterFailedSearch, 0L)
+  # queued behind the failed search, then re-rendered away: never sent
+  expect_false(res$oldSearchStarted)
   expect_length(res$third, 1L)
   expect_identical(res$third[[1]]$value,
                    list(requestId = 3L, region = "chr3:1-100"))
@@ -167,4 +169,24 @@ test_that("a zoom right after showGenomicRegion waits for the search", {
   # the region reply comes after the zoom, not after the search alone
   expect_length(res$replies, 1L)
   expect_identical(res$replies[[1]]$value$region, "chr19:1-2000")
+})
+
+test_that("showGenomicRegion calls in a row land in the order sent", {
+  skip_if_not(nzchar(Sys.which("node")), "Node.js not available")
+  binding <- system.file("htmlwidgets", "igvShiny.js", package = "igvShiny")
+  harness <- test_path("helper-js-harness.js")
+  out <- system2(Sys.which("node"),
+                 args = c(shQuote(harness), shQuote(binding), "search-order"),
+                 stdout = TRUE)
+  res <- jsonlite::fromJSON(paste(out, collapse = "\n"),
+                            simplifyVector = FALSE)$searchOrder
+  # the second search must not start while the first is in flight: igv.js
+  # moves to whichever search lands last, so a slow first one undid the
+  # second (igvR's vcfDemo stayed on all of chr22)
+  expect_identical(unlist(res$beforeFirst), "start chr22")
+  expect_identical(unlist(res$afterFirst),
+                   c("start chr22", "end chr22",
+                     "start chr22:50301422-50312106"))
+  expect_identical(unlist(res$after)[4], "end chr22:50301422-50312106")
+  expect_true(res$returnsNothing)
 })
