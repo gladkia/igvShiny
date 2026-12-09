@@ -683,6 +683,49 @@ function runHarness(jsPath, scenario) {
                                missingWarned: warnings.some((m) => String(m).includes('missing')) };
       }
 
+      if (scenario === 'junction-threshold') {
+         // MAPQ boundary, a non-default threshold and the overhang (#149, #222)
+         const read = (name, start, mq, blocks, gap) => ({
+            chr: 'U13369.1', start, mq, flags: 0, readName: name,
+            gaps: [{ start: gap, len: 100, type: 'N' }],
+            blocks: blocks.map(([s, len, type]) => ({ start: s, len, type: type || 'M' })),
+            getTag: () => undefined });
+         const reads = [
+            read('q9', 940, 9, [[940, 60], [1100, 60]], 1000),
+            read('q10', 940, 10, [[940, 60], [1100, 60]], 1000),
+            read('q30', 940, 30, [[940, 60], [1100, 60]], 1000),
+            // unequal flanks: 20|50 and 40|30, the overhang is max(min) = 30
+            read('u1', 1980, 60, [[1980, 20], [2100, 50]], 2000),
+            read('u2', 1960, 60, [[1960, 40], [2100, 30]], 2000),
+            // 10S30M100N60M: the soft clip is not aligned, overhang 30, not 40
+            read('s1', 2960, 60, [[2960, 10, 'S'], [2970, 30], [3100, 60]], 3000),
+            // 30M100N10S: the soft clip borders the gap, no aligned flank, 0
+            read('s2', 3970, 60, [[3970, 30], [4100, 10, 'S']], 4000)
+         ];
+         const b = mkBrowser('hg38');
+         pend.length = 0;
+         w.renderValue(opts('hg38'));
+         pend[0].res(b);
+         await tick();
+         const at = { type: 'alignment', name: 'bam', visibilityWindow: 30000 };
+         const vp = { referenceFrame: { bpPerPixel: 1 }, getWidth: () => 1000,
+                      cachedFeatures: { allAlignments: () => reads } };
+         at.trackView = { viewports: [vp], track: at };
+         vp.trackView = at.trackView;
+         b.tracks = [at];
+         b.loadTrack = (c) => { configs.push(c); return Promise.resolve(null); };
+         configs.length = 0;
+         for (const mq of [10, 30]) {
+            handlers.loadSpliceJunctionTrackFromAlignments({
+               elementID: 'igv1', trackName: 'j' + mq, alignmentTrackName: 'bam',
+               uniqueMappingQuality: mq });
+            await tick();
+         }
+         results.junctionThreshold = configs.map((c) => c.features.map((f) =>
+            [f.start, f.end, f.attributes.uniquely_mapped, f.attributes.multi_mapped,
+             f.attributes.maximum_spliced_alignment_overhang].join(' ')));
+      }
+
       if (scenario === 'early-region-request') {
          // a request replayed during handler registration (before the
          // widget script has finished loading) is answered, not fatal

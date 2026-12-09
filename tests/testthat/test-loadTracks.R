@@ -637,6 +637,23 @@ test_that("junctions are counted from the loaded alignments and follow reloads (
   expect_true(res$missingWarned)
 })
 
+test_that("junction counts follow the MAPQ threshold and report the overhang (#149)", {
+  skip_if_not(nzchar(Sys.which("node")), "Node.js not available")
+  binding <- system.file("htmlwidgets", "igvShiny.js", package = "igvShiny")
+  harness <- test_path("helper-js-harness.js")
+  out <- system2(Sys.which("node"),
+                 args = c(shQuote(harness), shQuote(binding), "junction-threshold"),
+                 stdout = TRUE)
+  res <- jsonlite::fromJSON(paste(out, collapse = "\n"))$junctionThreshold
+  # columns: start end uniquely_mapped multi_mapped overhang. MAPQ 10 is
+  # unique at threshold 10 and 9 is not; at threshold 30 only MAPQ 30 is.
+  # The overhang is the largest shorter flank; a soft clip is no flank
+  expect_identical(res[1, ], c("1000 1100 2 1 60", "2000 2100 2 0 30",
+                               "3000 3100 1 0 30", "4000 4100 1 0 0"))
+  expect_identical(res[2, ], c("1000 1100 1 2 60", "2000 2100 2 0 30",
+                               "3000 3100 1 0 30", "4000 4100 1 0 0"))
+})
+
 test_that("a junction track cannot take its alignment track's name (#149)", {
   session <- fake_session()
   expect_error(loadSpliceJunctionTrackFromAlignments(session, ELEMENT_ID, "bam", "bam"),
