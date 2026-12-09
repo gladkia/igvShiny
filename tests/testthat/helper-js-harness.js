@@ -341,7 +341,12 @@ function runHarness(jsPath, scenario) {
          }));
          handlers.loadBedGraphTrack({
             elementID: 'igv1', trackName: 'quant', tbl: {},
-            visibilityWindow: 7000
+            visibilityWindow: 7000, autoscale: false, min: 80, max: 100,
+            autoscaleGroup: -1
+         });
+         handlers.loadBedGraphTrack({
+            elementID: 'igv1', trackName: 'grouped', tbl: {},
+            autoscaleGroup: 2
          });
          results.annotationSlots = configs.slice();
       }

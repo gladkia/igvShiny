@@ -174,6 +174,10 @@ function mergeExtraParameters(config, message) {
     handledKeys.push("elementID", "tbl", "trackName"); // also ignore these top-level message keys
 
     for (var key in message) {
+        // autoscaleGroup -1 is the R default for "no group": igv.js puts any
+        // autoscaleGroup it sees into a group and drops autoscale/min/max
+        if (key === "autoscaleGroup" && (message[key] === -1 || message[key] === null))
+            continue;
         if (message.hasOwnProperty(key) && !handledKeys.includes(key)) {
             config[key] = message[key];
         }
@@ -1011,7 +1015,6 @@ addBrowserMessageHandler("loadBedGraphTrack",
       var color = message.color;
       var trackHeight = message.trackHeight;
       var autoscale = message.autoscale;
-      var autoscaleGroup = message.autoscaleGroup;
       var min = message.min;
       var max = message.max;
             
@@ -1030,8 +1033,6 @@ addBrowserMessageHandler("loadBedGraphTrack",
                     max: max
                     };
       config = mergeExtraParameters(config, message);
-      if(autoscaleGroup !== -1 && autoscaleGroup !== undefined && autoscaleGroup !== null)
-          config['autoscaleGroup'] = autoscaleGroup;
       console.log("--- loading bedGraphTrack");
       console.log(config)
       return igvBrowser.loadTrack(config);
@@ -1050,7 +1051,6 @@ addBrowserMessageHandler("loadBedGraphTrackFromURL",
       var color = message.color;
       var trackHeight = message.trackHeight;
       var autoscale = message.autoscale;
-      var autoscaleGroup = message.autoscaleGroup;
       var min = message.min;
       var max = message.max;
       var url = message.url;       
@@ -1077,8 +1077,6 @@ addBrowserMessageHandler("loadBedGraphTrackFromURL",
       console.log("--- loading bedGraphTrackFromURL");
       console.log(config)
       config = mergeExtraParameters(config, message);
-      if(autoscaleGroup !== -1 && autoscaleGroup !== undefined && autoscaleGroup !== null)
-          config['autoscaleGroup'] = autoscaleGroup;
       return igvBrowser.loadTrack(config);
       }
 
