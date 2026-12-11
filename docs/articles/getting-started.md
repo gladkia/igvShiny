@@ -443,7 +443,7 @@ reports the directory in use.
 
 \
 [`sessionInfo`](https://rdrr.io/r/utils/sessionInfo.html)`(``)`\
-`#> R Under development (unstable) (2026-12-03 r91024)`\
+`#> R Under development (unstable) (2026-12-10 r91052)`\
 `#> Platform: x86_64-pc-linux-gnu`\
 `#> Running under: Ubuntu 26.04.1 LTS`\
 `#> `\
@@ -467,7 +467,7 @@ reports the directory in use.
 `#> [8] base     `\
 `#> `\
 `#> other attached packages:`\
-`#> [1] igvShiny_1.11.16     shiny_1.15.0         GenomicRanges_1.67.0`\
+`#> [1] igvShiny_1.11.16     shiny_1.16.0         GenomicRanges_1.67.0`\
 `#> [4] Seqinfo_1.5.0        IRanges_2.49.0       S4Vectors_0.53.1    `\
 `#> [7] BiocGenerics_0.61.1  generics_0.1.4       BiocStyle_2.43.0    `\
 `#> `\
@@ -482,12 +482,12 @@ reports the directory in use.
 `#> [22] futile.logger_1.4.9     cachem_1.1.0            yaml_2.3.12            `\
 `#> [25] otel_0.3.0              Rtsne_0.17              tools_4.7.0            `\
 `#> [28] checkmate_2.3.4         colorspace_2.1-4        httpuv_1.6.17          `\
-`#> [31] GenomeInfoDbData_1.2.15 lambda.r_1.2.6          curl_8.2.0             `\
+`#> [31] GenomeInfoDbData_1.2.15 lambda.r_1.2.6          curl_8.3.0             `\
 `#> [34] R6_2.6.1                mime_0.13               lifecycle_1.0.5        `\
 `#> [37] stringr_1.6.0           fs_2.1.0                V8_8.3.0               `\
-`#> [40] htmlwidgets_1.6.4       cluster_2.1.8.3         ragg_1.5.2             `\
+`#> [40] htmlwidgets_1.6.4       cluster_2.1.8.3         ragg_1.6.0             `\
 `#> [43] desc_1.4.3              pkgdown_2.2.1           bslib_0.12.0           `\
 `#> [46] later_1.4.8             glue_1.8.1              Rcpp_1.1.2             `\
-`#> [49] systemfonts_1.3.5       xfun_0.63               knitr_1.52             `\
+`#> [49] systemfonts_1.3.6       xfun_0.63               knitr_1.52             `\
 `#> [52] farver_2.1.2            xtable_1.8-8            htmltools_0.5.9        `\
 `#> [55] rmarkdown_2.32          compiler_4.7.0`
