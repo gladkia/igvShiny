@@ -49,8 +49,11 @@ suggested package VariantAnnotation), written to a vcf file at display
 time, or the urls of a served vcf and its index. Display it with
 \code{\link{loadTrack}}, which sends color (from \code{anchorColor}),
 the three genotype colors, displayMode, trackHeight (as height) and
-visibilityWindow to igv.js. Url tracks have no igvShiny browser handler
-yet, so \code{loadTrack} refuses them.
+visibilityWindow to igv.js. A url track is sent as one igv.js track
+configuration; with \code{index = ""} no indexURL is sent and igv.js
+downloads and parses the whole vcf file when the track loads, whatever the
+visibilityWindow. A \code{colorBy} in \code{trackConfig} takes precedence
+over \code{anchorColor}; variants without that attribute are drawn gray.
 }
 \section{Slots}{
 

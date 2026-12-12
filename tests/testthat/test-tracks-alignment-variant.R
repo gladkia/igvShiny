@@ -195,7 +195,7 @@ test_that("VariantTrack slots reach the message and the igv.js config", {
   expect_identical(configs[[2]]$visibilityWindow, 1000000L)
 })
 
-test_that("a url VariantTrack is stored but not sent", {
+test_that("a url VariantTrack is sent as one loadTrackConfig message", {
   track <- VariantTrack("remote", list(data = "https://example.org/a.vcf.gz",
                                        index = "https://example.org/a.tbi"))
   expect_null(track@vcf.obj)
@@ -206,7 +206,117 @@ test_that("a url VariantTrack is stored but not sent", {
   expect_error(methods::new("VariantTrack", vcf.obj = 1), "VCF")
 
   session <- fake_session()
-  expect_error(loadTrack(session, STAGE4_ID, track), "url VariantTrack")
+  loadTrack(session, STAGE4_ID, track)
+  msgs <- sent_messages(session)
+  expect_length(msgs, 2L)
+  expect_identical(msgs[[1]]$type, "removeTracksByName")
+  expect_identical(msgs[[1]]$message,
+                   list(trackNames = "remote", elementID = STAGE4_ID))
+  expect_identical(msgs[[2]]$type, "loadTrackConfig")
+  expect_identical(msgs[[2]]$message, list(
+    elementID = STAGE4_ID,
+    type = "variant",
+    format = "vcf",
+    name = "remote",
+    url = "https://example.org/a.vcf.gz",
+    indexURL = "https://example.org/a.tbi",
+    color = "pink",
+    homvarColor = "rgb(17,248,254)",
+    hetvarColor = "rgb(34,12,253)",
+    homrefColor = "rgb(200,200,200)",
+    displayMode = "EXPANDED",
+    height = 50,
+    visibilityWindow = 100000
+  ))
+})
+
+test_that("a url VariantTrack with index = '' sends no indexURL", {
+  track <- VariantTrack("noIndex",
+                        list(data = "https://example.org/a.vcf.gz",
+                             index = ""))
+  session <- fake_session()
+  loadTrack(session, STAGE4_ID, track)
+  msg <- last_message(session, "loadTrackConfig")
+  expect_false("indexURL" %in% names(msg))
+  expect_identical(msg$url, "https://example.org/a.vcf.gz")
+  expect_identical(msg$type, "variant")
+  expect_identical(msg$format, "vcf")
+
+  # a trackConfig indexURL cannot smuggle an index back in
+  session <- fake_session()
+  expect_warning(
+    loadTrack(session, STAGE4_ID, track,
+              trackConfig = list(indexURL = "https://example.org/x.tbi",
+                                 indexURL = "https://example.org/y.tbi")),
+    "indexURL"
+  )
+  msg <- last_message(session, "loadTrackConfig")
+  expect_false("indexURL" %in% names(msg))
+})
+
+test_that("url VariantTrack slots win over trackConfig, others pass", {
+  track <- VariantTrack("remote", list(data = "https://example.org/a.vcf.gz",
+                                       index = "https://example.org/a.tbi"),
+                        anchorColor = "red", trackHeight = 80,
+                        visibilityWindow = 5000)
+  session <- fake_session()
+  expect_warning(
+    loadTrack(session, STAGE4_ID, track,
+              trackConfig = list(color = "blue", height = 999,
+                                 name = "evil", url = "https://evil.org/x",
+                                 indexURL = "https://evil.org/x.tbi",
+                                 type = "annotation", format = "bed",
+                                 searchable = TRUE)),
+    "color, height"
+  )
+  msg <- last_message(session, "loadTrackConfig")
+  expect_identical(msg$color, "red")
+  expect_identical(msg$height, 80)
+  expect_identical(msg$visibilityWindow, 5000)
+  expect_identical(msg$name, "remote")
+  expect_identical(msg$url, "https://example.org/a.vcf.gz")
+  expect_identical(msg$indexURL, "https://example.org/a.tbi")
+  expect_identical(msg$type, "variant")
+  expect_identical(msg$format, "vcf")
+  expect_true(msg$searchable)
+})
+
+test_that("trackConfig cannot contradict the index of a url VariantTrack", {
+  for (index in c("", "https://example.org/a.tbi")) {
+    track <- VariantTrack("remote", list(data = "https://example.org/a.vcf.gz",
+                                         index = index))
+    session <- fake_session()
+    expect_warning(
+      loadTrack(session, STAGE4_ID, track,
+                trackConfig = list(queryable = FALSE, indexed = TRUE)),
+      "queryable, indexed"
+    )
+    msg <- last_message(session, "loadTrackConfig")
+    expect_false(any(c("queryable", "indexed") %in% names(msg)))
+  }
+})
+
+test_that("url VariantTrack honours deleteTracksOfSameName", {
+  track <- VariantTrack("remote", list(data = "https://example.org/a.vcf.gz",
+                                       index = "https://example.org/a.tbi"))
+  session <- fake_session()
+  loadTrack(session, STAGE4_ID, track, deleteTracksOfSameName = FALSE)
+  expect_length(sent_messages(session, "removeTracksByName"), 0L)
+  expect_length(sent_messages(session, "loadTrackConfig"), 1L)
+
+  loadTrack(session, STAGE4_ID, track, deleteTracksOfSameName = TRUE)
+  removals <- sent_messages(session, "removeTracksByName")
+  expect_length(removals, 1L)
+  expect_identical(removals[[1]]$message$trackNames, "remote")
+})
+
+test_that("a url VariantTrack with a bad payload sends and removes nothing", {
+  track <- VariantTrack("remote", list(data = "https://example.org/a.vcf.gz",
+                                       index = "https://example.org/a.tbi"))
+  # bypass the constructor checks the way a corrupted object would
+  track@vcf.url$data <- ""
+  session <- fake_session()
+  expect_error(loadTrack(session, STAGE4_ID, track), "vcfURL")
   expect_length(sent_messages(session), 0L)
 })
 
