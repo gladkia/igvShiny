@@ -5,9 +5,12 @@ VariantAnnotation), written to a vcf file at display time, or the urls
 of a served vcf and its index. Display it with
 [`loadTrack`](https://gladkia.github.io/igvShiny/reference/loadTrack.md),
 which sends color (from `anchorColor`), the three genotype colors,
-displayMode, trackHeight (as height) and visibilityWindow to igv.js. Url
-tracks have no igvShiny browser handler yet, so `loadTrack` refuses
-them.
+displayMode, trackHeight (as height) and visibilityWindow to igv.js. A
+url track is sent as one igv.js track configuration; with `index = ""`
+no indexURL is sent and igv.js downloads and parses the whole vcf file
+when the track loads, whatever the visibilityWindow. A `colorBy` in
+`trackConfig` takes precedence over `anchorColor`; variants without that
+attribute are drawn gray.
 
 ## Usage
 

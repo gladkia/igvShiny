@@ -4,14 +4,20 @@ suggested package VariantAnnotation), written to a vcf file at display
 time, or the urls of a served vcf and its index. Display it with
 loadTrack, which sends color (from anchorColor),
 the three genotype colors, displayMode, trackHeight (as height) and
-visibilityWindow to igv.js. Url tracks have no igvShiny browser handler
-yet, so loadTrack refuses them."><meta property="og:description" content="A VariantTrack holds a VCF object (needs the
+visibilityWindow to igv.js. A url track is sent as one igv.js track
+configuration; with index = &quot;&quot; no indexURL is sent and igv.js
+downloads and parses the whole vcf file when the track loads, whatever the
+visibilityWindow. A colorBy in trackConfig takes precedence
+over anchorColor; variants without that attribute are drawn gray."><meta property="og:description" content="A VariantTrack holds a VCF object (needs the
 suggested package VariantAnnotation), written to a vcf file at display
 time, or the urls of a served vcf and its index. Display it with
 loadTrack, which sends color (from anchorColor),
 the three genotype colors, displayMode, trackHeight (as height) and
-visibilityWindow to igv.js. Url tracks have no igvShiny browser handler
-yet, so loadTrack refuses them."></head><body>
+visibilityWindow to igv.js. A url track is sent as one igv.js track
+configuration; with index = &quot;&quot; no indexURL is sent and igv.js
+downloads and parses the whole vcf file when the track loads, whatever the
+visibilityWindow. A colorBy in trackConfig takes precedence
+over anchorColor; variants without that attribute are drawn gray."></head><body>
     <a href="#main" class="visually-hidden-focusable">Skip to contents</a>
 
 
@@ -19,7 +25,7 @@ yet, so loadTrack refuses them."></head><body>
 
     <a class="navbar-brand me-2" href="../index.html">igvShiny</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">1.11.17</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">1.11.18</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -57,8 +63,11 @@ suggested package VariantAnnotation), written to a vcf file at display
 time, or the urls of a served vcf and its index. Display it with
 <code><a href="loadTrack.html">loadTrack</a></code>, which sends color (from <code>anchorColor</code>),
 the three genotype colors, displayMode, trackHeight (as height) and
-visibilityWindow to igv.js. Url tracks have no igvShiny browser handler
-yet, so <code>loadTrack</code> refuses them.</p>
+visibilityWindow to igv.js. A url track is sent as one igv.js track
+configuration; with <code>index = ""</code> no indexURL is sent and igv.js
+downloads and parses the whole vcf file when the track loads, whatever the
+visibilityWindow. A <code>colorBy</code> in <code>trackConfig</code> takes precedence
+over <code>anchorColor</code>; variants without that attribute are drawn gray.</p>
     </div>
 
     <div class="section level2">
