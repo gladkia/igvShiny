@@ -15,7 +15,8 @@ multi_mapped, maximum_spliced_alignment_overhang and
 annotated_junction are packed into the bed name column, which is
 where the track reads its filters and labels from; supply the ones you
 want to filter or label on. A name column, if you have already
-packed it yourself, is written through untouched.
+packed it yourself, is written through untouched; a plain name is drawn as
+the label of its arc, where igv.js shows &quot;_&quot; as a space.
 Without uniquely_mapped or an explicit score the arcs all
 draw at the same thickness: igv.js has nothing to size them by."><meta property="og:description" content="load splice junctions held in R. The table is written as the
 six-column bed igv.js draws junctions from, and served from the same
@@ -33,7 +34,8 @@ multi_mapped, maximum_spliced_alignment_overhang and
 annotated_junction are packed into the bed name column, which is
 where the track reads its filters and labels from; supply the ones you
 want to filter or label on. A name column, if you have already
-packed it yourself, is written through untouched.
+packed it yourself, is written through untouched; a plain name is drawn as
+the label of its arc, where igv.js shows &quot;_&quot; as a space.
 Without uniquely_mapped or an explicit score the arcs all
 draw at the same thickness: igv.js has nothing to size them by."></head><body>
     <a href="#main" class="visually-hidden-focusable">Skip to contents</a>
@@ -43,7 +45,7 @@ draw at the same thickness: igv.js has nothing to size them by."></head><body>
 
     <a class="navbar-brand me-2" href="../index.html">igvShiny</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">1.11.18</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">1.11.19</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -92,7 +94,8 @@ per-junction attributes <code>motif</code>, <code>uniquely_mapped</code>,
 <code>annotated_junction</code> are packed into the bed name column, which is
 where the track reads its filters and labels from; supply the ones you
 want to filter or label on. A <code>name</code> column, if you have already
-packed it yourself, is written through untouched.</p>
+packed it yourself, is written through untouched; a plain name is drawn as
+the label of its arc, where igv.js shows "_" as a space.</p>
 <p>Without <code>uniquely_mapped</code> or an explicit <code>score</code> the arcs all
 draw at the same thickness: igv.js has nothing to size them by.</p>
     </div>

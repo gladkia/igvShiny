@@ -10,7 +10,8 @@ url track is sent as one igv.js track configuration; with `index = ""`
 no indexURL is sent and igv.js downloads and parses the whole vcf file
 when the track loads, whatever the visibilityWindow. A `colorBy` in
 `trackConfig` takes precedence over `anchorColor`; variants without that
-attribute are drawn gray.
+attribute are drawn gray. `colorBy = "none"` turns attribute coloring
+off, so every variant is drawn in the plain color (from `anchorColor`).
 
 ## Usage
 

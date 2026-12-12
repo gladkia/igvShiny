@@ -17,7 +17,8 @@ Columns `chrom` (or `chr`), `start` and `end` are required. `score` and
 and `annotated_junction` are packed into the bed name column, which is
 where the track reads its filters and labels from; supply the ones you
 want to filter or label on. A `name` column, if you have already packed
-it yourself, is written through untouched.
+it yourself, is written through untouched; a plain name is drawn as the
+label of its arc, where igv.js shows "\_" as a space.
 
 Without `uniquely_mapped` or an explicit `score` the arcs all draw at
 the same thickness: igv.js has nothing to size them by.

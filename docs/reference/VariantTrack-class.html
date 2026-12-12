@@ -8,7 +8,9 @@ visibilityWindow to igv.js. A url track is sent as one igv.js track
 configuration; with index = &quot;&quot; no indexURL is sent and igv.js
 downloads and parses the whole vcf file when the track loads, whatever the
 visibilityWindow. A colorBy in trackConfig takes precedence
-over anchorColor; variants without that attribute are drawn gray."><meta property="og:description" content="A VariantTrack holds a VCF object (needs the
+over anchorColor; variants without that attribute are drawn gray.
+colorBy = &quot;none&quot; turns attribute coloring off, so every variant
+is drawn in the plain color (from anchorColor)."><meta property="og:description" content="A VariantTrack holds a VCF object (needs the
 suggested package VariantAnnotation), written to a vcf file at display
 time, or the urls of a served vcf and its index. Display it with
 loadTrack, which sends color (from anchorColor),
@@ -17,7 +19,9 @@ visibilityWindow to igv.js. A url track is sent as one igv.js track
 configuration; with index = &quot;&quot; no indexURL is sent and igv.js
 downloads and parses the whole vcf file when the track loads, whatever the
 visibilityWindow. A colorBy in trackConfig takes precedence
-over anchorColor; variants without that attribute are drawn gray."></head><body>
+over anchorColor; variants without that attribute are drawn gray.
+colorBy = &quot;none&quot; turns attribute coloring off, so every variant
+is drawn in the plain color (from anchorColor)."></head><body>
     <a href="#main" class="visually-hidden-focusable">Skip to contents</a>
 
 
@@ -25,7 +29,7 @@ over anchorColor; variants without that attribute are drawn gray."></head><body>
 
     <a class="navbar-brand me-2" href="../index.html">igvShiny</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">1.11.18</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">1.11.19</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -67,7 +71,9 @@ visibilityWindow to igv.js. A url track is sent as one igv.js track
 configuration; with <code>index = ""</code> no indexURL is sent and igv.js
 downloads and parses the whole vcf file when the track loads, whatever the
 visibilityWindow. A <code>colorBy</code> in <code>trackConfig</code> takes precedence
-over <code>anchorColor</code>; variants without that attribute are drawn gray.</p>
+over <code>anchorColor</code>; variants without that attribute are drawn gray.
+<code>colorBy = "none"</code> turns attribute coloring off, so every variant
+is drawn in the plain color (from <code>anchorColor</code>).</p>
     </div>
 
     <div class="section level2">
