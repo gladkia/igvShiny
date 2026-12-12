@@ -1,3 +1,5 @@
+## igvShiny 1.11.17 - 2026-12-12
+* Drop the randomcoloR dependency: random track colors now come from a fixed 24-color palette
 ## igvShiny 1.11.16 - 2026-12-09
 * Fix local bam tracks failing with 416 on zoom: answer an end-before-start Range with an empty 200
 ## igvShiny 1.11.15 - 2026-12-09
