@@ -680,7 +680,9 @@ test_that("local junction beds keep spaced names; user urls stay flexible", {
   res <- run_js_scenario("bed-delimiter", "bedDelimiter")
   expect_identical(res$configs[[2]]$delimiter, "\t")
   feat <- res$junctionLocalFeatures[[1]]
-  expect_identical(feat$name, "junction one")
+  # .labelPlainJunctions() writes this form; the renderer needs attributes
+  expect_identical(feat$attributes, list(label = "50% a=b; one"))
+  expect_identical(res$junctionLocalFeatures[[2]]$attributes$label, "_")
   expect_identical(feat$score, 12L)
   expect_identical(feat$strand, "-")
   # a user-supplied url may be space-separated: no delimiter is forced
@@ -700,11 +702,30 @@ test_that("local junction loader sends a tab delimiter, url loader none", {
   expect_identical(msg$delimiter, "\t")
   # the written file keeps the spaced name whole in its tab-separated column
   bed <- read_staged_bed(msg)
-  expect_identical(bed[[4]], c("junction one", "junction two"))
+  expect_identical(bed[[4]], c("label=junction one;", "label=junction two;"))
 
   loadSpliceJunctionTrackFromURL(session, ELEMENT_ID, "ju",
                                  "https://example.org/a.bed")
   msg <- last_message(session, "loadSpliceJunctionTrackFromURL")
   expect_null(msg$delimiter)
+  end_session(session)
+})
+
+test_that("plain junction names become labels, packed ones stay", {
+  packed <- "motif=GT/AG;uniquely_mapped=7"
+  expect_identical(
+    igvShiny:::.labelPlainJunctions(c(packed, "j1", NA, ".",
+                                      "", "a;b", "a=b", "9%")),
+    c(packed, "label=j1;", "label=_;", "label=_;", "label=_;",
+      "label=a%3Bb;", "label=a%3Db;", "label=9%25;")
+  )
+  # a table with coordinates only: the renderer fails on a bare "."
+  session <- fake_session()
+  loadSpliceJunctionTrackFromLocalData(
+    session, ELEMENT_ID, "bare",
+    data.frame(chrom = "chr1", start = 100, end = 200)
+  )
+  msg <- last_message(session, "loadSpliceJunctionTrackFromURL")
+  expect_identical(read_staged_bed(msg)[[4]], "label=_;")
   end_session(session)
 })

@@ -1,5 +1,6 @@
 ## igvShiny 1.11.19 - 2026-12-12
 * Fix names with spaces being cut, with score and strand lost, in bed and local splice junction tracks
+* Fix loadSpliceJunctionTrackFromLocalData drawing no arcs for junctions with a plain name or none
 ## igvShiny 1.11.18 - 2026-12-12
 * Support url VariantTrack objects in loadTrack: a remote vcf and its index are read by igv.js directly
 ## igvShiny 1.11.17 - 2026-12-12

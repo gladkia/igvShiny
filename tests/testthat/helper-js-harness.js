@@ -568,7 +568,8 @@ function runHarness(jsPath, scenario) {
                                  'lib', 'igv-3.8.4.min.js'));
          const bedText = 'chr1\t100\t200\tgene A\t500\t+\n';
          const juncText =
-            'chr1\t100\t200\tjunction one\t12\t-\n';
+            'chr1\t100\t200\tlabel=50%25 a%3Db%3B one;\t12\t-\n' +
+            'chr1\t300\t400\tlabel=_;\t5\t+\n';
          // the handler's config minus what only igvShiny.js or the
          // browser reads; the parser gets the file text directly
          const parserConfig = (c) => {
