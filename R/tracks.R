@@ -1182,6 +1182,8 @@ CramTrack <- function(trackName,
 #' downloads and parses the whole vcf file when the track loads, whatever the
 #' visibilityWindow. A \code{colorBy} in \code{trackConfig} takes precedence
 #' over \code{anchorColor}; variants without that attribute are drawn gray.
+#' \code{colorBy = "none"} turns attribute coloring off, so every variant
+#' is drawn in the plain color (from \code{anchorColor}).
 #'
 #' @slot displayMode character, "COLLAPSED", "SQUISHED" or "EXPANDED"
 #' @slot vcf.obj a \code{VCF} object, or NULL for a url track

@@ -3029,6 +3029,31 @@ loadSpliceJunctionTrackFromAlignments <-
   packed
 } # .packJunctionAttributes
 #-------------------------------------------------------------------------------
+#' Turn plain junction names into the label attribute
+#'
+#' @description igv.js parses the bed name into attributes only when it holds
+#' a "=" and a ";" past its first character, and its junction renderer fails
+#' on a feature without attributes: nothing of the track is drawn. Packed
+#' names are returned as they are, a plain name becomes the \code{label} the
+#' renderer prints, and a missing one a blank label.
+#'
+#' @param name character vector, the bed name column
+#'
+#' @return character vector of the same length
+#'
+#' @keywords internal
+.labelPlainJunctions <- function(name) {
+  # drawn as a space; without any label the arc would read "undefined"
+  name[is.na(name) | name %in% c("", ".")] <- "_"
+  plain <- !(grepl("^.+=", name) & grepl("^.+;", name))
+  # igv.js decodes these after splitting; "%" goes first
+  label <- gsub("%", "%25", name[plain], fixed = TRUE)
+  label <- gsub(";", "%3B", label, fixed = TRUE)
+  label <- gsub("=", "%3D", label, fixed = TRUE)
+  name[plain] <- paste0("label=", label, ";")
+  name
+} # .labelPlainJunctions
+#-------------------------------------------------------------------------------
 #' load a splice junction track from a data.frame
 #'
 #' @description load splice junctions held in R. The table is written as the
@@ -3049,7 +3074,8 @@ loadSpliceJunctionTrackFromAlignments <-
 #' \code{annotated_junction} are packed into the bed name column, which is
 #' where the track reads its filters and labels from; supply the ones you
 #' want to filter or label on. A \code{name} column, if you have already
-#' packed it yourself, is written through untouched.
+#' packed it yourself, is written through untouched; a plain name is drawn as
+#' the label of its arc, where igv.js shows "_" as a space.
 #'
 #' Without \code{uniquely_mapped} or an explicit \code{score} the arcs all
 #' draw at the same thickness: igv.js has nothing to size them by.
@@ -3183,6 +3209,7 @@ loadSpliceJunctionTrackFromLocalData <-
   } else {
     .packJunctionAttributes(tbl)
   }
+  name <- .labelPlainJunctions(name)
   # igv.js reads the bed score as the uniquely mapped spanning read count and
   # sizes the arcs by it, so a uniquely_mapped column stands in for a score
   # column when the caller gives one and not the other. 1000 is the score the
@@ -3225,6 +3252,10 @@ loadSpliceJunctionTrackFromLocalData <-
     displayMode = displayMode,
     trackConfig = trackConfig
   )
+  # igv.js splits bed lines at any whitespace unless told otherwise, which
+  # cuts names with spaces; this file is tab-separated. Not set for user
+  # urls: those may hold space-separated bed
+  payload$config$delimiter <- "\t"
   payload$files <- path
   payload
 } # .spliceJunctionTrackPayload

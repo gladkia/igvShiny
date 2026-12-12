@@ -57,7 +57,8 @@ per-junction attributes \code{motif}, \code{uniquely_mapped},
 \code{annotated_junction} are packed into the bed name column, which is
 where the track reads its filters and labels from; supply the ones you
 want to filter or label on. A \code{name} column, if you have already
-packed it yourself, is written through untouched.
+packed it yourself, is written through untouched; a plain name is drawn as
+the label of its arc, where igv.js shows "_" as a space.
 
 Without \code{uniquely_mapped} or an explicit \code{score} the arcs all
 draw at the same thickness: igv.js has nothing to size them by.
