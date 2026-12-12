@@ -260,7 +260,6 @@
 #' @import GenomicRanges
 #' @import GenomeInfoDbData
 #' @import shiny
-#' @importFrom randomcoloR distinctColorPalette
 #' @import httr
 #' @importFrom htmlwidgets createWidget shinyWidgetOutput shinyRenderWidget
 #' @importFrom futile.logger flog.debug

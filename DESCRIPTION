@@ -1,8 +1,8 @@
 Package: igvShiny
 Title: igvShiny: a wrapper of Integrative Genomics Viewer (IGV - an interactive
     tool for visualization and exploration integrated genomic data)
-Version: 1.11.16
-Date: 2026-12-09
+Version: 1.11.17
+Date: 2026-12-12
 Authors@R: c(
     person("Paul","Shannon", role = c("aut"), 
     email = "paul.thurmond.shannon@gmail.com"),
@@ -40,7 +40,6 @@ Imports:
     htmlwidgets,
     httr,
     jsonlite,
-    randomcoloR,
     stats,
     utils
 Suggests:

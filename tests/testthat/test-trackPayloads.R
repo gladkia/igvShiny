@@ -79,6 +79,11 @@ test_that(".bedTrackPayload rejects malformed tables before writing", {
   expect_false(file.exists(path))
 })
 
+test_that("the random color palette holds 24 distinct hex colors", {
+  expect_length(unique(igvShiny:::randomColors), 24)
+  expect_match(igvShiny:::randomColors, "^#[0-9A-F]{6}$")
+})
+
 test_that(".bedTrackPayload resolves color = 'random' to a palette color", {
   path <- tempfile(fileext = ".bed")
   on.exit(unlink(path))
