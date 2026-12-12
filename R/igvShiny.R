@@ -1770,7 +1770,10 @@ loadVcfTrack <- function(session,
     indexURL = indexURL
   )
 
-  allowed <- c(.validIgvTrackOptions, .variantTrackOptions)
+  # the index url decides how igv.js reads the file; these two would contradict
+  # it (variants missing after a pan, or the whole file fetched twice)
+  allowed <- setdiff(c(.validIgvTrackOptions, .variantTrackOptions),
+                     c("indexed", "queryable"))
   config <- .sanitizeAndMergeOptions(config, trackConfig, allowed = allowed)
   if (!nzchar(config$indexURL)) config$indexURL <- NULL
   list(config = config, files = character(0))

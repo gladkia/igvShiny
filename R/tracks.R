@@ -1180,7 +1180,8 @@ CramTrack <- function(trackName,
 #' visibilityWindow to igv.js. A url track is sent as one igv.js track
 #' configuration; with \code{index = ""} no indexURL is sent and igv.js
 #' downloads and parses the whole vcf file when the track loads, whatever the
-#' visibilityWindow.
+#' visibilityWindow. A \code{colorBy} in \code{trackConfig} takes precedence
+#' over \code{anchorColor}; variants without that attribute are drawn gray.
 #'
 #' @slot displayMode character, "COLLAPSED", "SQUISHED" or "EXPANDED"
 #' @slot vcf.obj a \code{VCF} object, or NULL for a url track

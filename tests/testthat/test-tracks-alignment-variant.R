@@ -281,6 +281,21 @@ test_that("url VariantTrack slots win over trackConfig, others pass", {
   expect_true(msg$searchable)
 })
 
+test_that("trackConfig cannot contradict the index of a url VariantTrack", {
+  for (index in c("", "https://example.org/a.tbi")) {
+    track <- VariantTrack("remote", list(data = "https://example.org/a.vcf.gz",
+                                         index = index))
+    session <- fake_session()
+    expect_warning(
+      loadTrack(session, STAGE4_ID, track,
+                trackConfig = list(queryable = FALSE, indexed = TRUE)),
+      "queryable, indexed"
+    )
+    msg <- last_message(session, "loadTrackConfig")
+    expect_false(any(c("queryable", "indexed") %in% names(msg)))
+  }
+})
+
 test_that("url VariantTrack honours deleteTracksOfSameName", {
   track <- VariantTrack("remote", list(data = "https://example.org/a.vcf.gz",
                                        index = "https://example.org/a.tbi"))
