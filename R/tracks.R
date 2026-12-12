@@ -1176,8 +1176,9 @@ CramTrack <- function(trackName,
 #' time, or the urls of a served vcf and its index. Display it with
 #' \code{\link{loadTrack}}, which sends color (from \code{anchorColor}),
 #' the three genotype colors, displayMode, trackHeight (as height) and
-#' visibilityWindow to igv.js. Url tracks have no igvShiny browser handler
-#' yet, so \code{loadTrack} refuses them.
+#' visibilityWindow to igv.js. A url track is sent as one igv.js track
+#' configuration; with \code{index = ""} no indexURL is sent and igv.js
+#' downloads and parses the whole vcf file instead of querying an index.
 #'
 #' @slot displayMode character, "COLLAPSED", "SQUISHED" or "EXPANDED"
 #' @slot vcf.obj a \code{VCF} object, or NULL for a url track
@@ -1499,10 +1500,8 @@ setMethod(".trackReferenceData", "Track", function(track) .trackTable(track))
 setMethod(".trackReferenceData", "GenomicAlignmentTrack",
           function(track) track@alignment)
 
+# a url track has nothing local to check, as with the url loaders
 setMethod(".trackReferenceData", "VariantTrack", function(track) {
-  if (is.null(track@vcf.obj))
-    stop("igvShiny: loadTrack cannot show a url VariantTrack yet; ",
-         "only VCF objects have a browser handler")
   track@vcf.obj
 })
 
@@ -1605,7 +1604,12 @@ setMethod(".trackPayload", "VariantTrack",
                   height = track@height,
                   visibilityWindow = track@visibilityWindow)
   trackConfig <- .slotsOverConfig(options, trackConfig)
-  .vcfTrackPayload(track@trackName, .trackReferenceData(track), path,
+  if (is.null(track@vcf.obj)) {
+    return(.vcfUrlTrackPayload(track@trackName, track@vcf.url$data,
+                               track@vcf.url$index,
+                               trackConfig = trackConfig))
+  }
+  .vcfTrackPayload(track@trackName, track@vcf.obj, path,
                    trackConfig = trackConfig)
 })
 
@@ -1683,7 +1687,15 @@ setMethod("loadTrack", "CramTrack",
 setMethod("loadTrack", "VariantTrack",
           function(session, id, track, deleteTracksOfSameName = TRUE,
                    trackConfig = list(), validateReference = TRUE) {
-  .sendTrack(session, id, track, "loadVcfTrack", ".vcf",
+  # a url track is an igv.js config, loaded through loadTrackConfig
+  if (is.null(track@vcf.obj)) {
+    handler <- "loadTrackConfig"
+    ext <- NULL
+  } else {
+    handler <- "loadVcfTrack"
+    ext <- ".vcf"
+  }
+  .sendTrack(session, id, track, handler, ext,
              deleteTracksOfSameName, trackConfig, validateReference)
 })
 

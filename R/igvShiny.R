@@ -1733,6 +1733,49 @@ loadVcfTrack <- function(session,
 } # .vcfTrackPayload
 
 #-------------------------------------------------------------------------------
+#' Build the payload of a variant track read by url
+#'
+#' @description The url half of the VariantTrack payload builder: returns an
+#' igv.js track configuration for the \code{loadTrackConfig} handler in
+#' igvShiny.js, like \code{.configListTrackPayload} does for a config list.
+#' Nothing is written, so \code{files} is empty. An empty \code{indexURL} is
+#' left out of the config: igv.js then loads the whole vcf file at once.
+#'
+#' @param trackName character string
+#' @param vcfURL character string, url of the vcf file
+#' @param indexURL character string, url of its tabix index, or "" for none
+#' @param trackConfig a named list of additional igv.js track configuration
+#' options, merged onto the defaults
+#'
+#' @return a list with \code{config}, the message body without
+#' \code{elementID}, and \code{files}, \code{character(0)}
+#'
+#' @keywords internal
+.vcfUrlTrackPayload <- function(trackName,
+                                vcfURL,
+                                indexURL,
+                                trackConfig = list()) {
+  checkmate::assert_string(trackName, min.chars = 1L)
+  checkmate::assert_string(vcfURL, min.chars = 1L)
+  checkmate::assert_string(indexURL)
+
+  config <- list(
+    type = "variant",
+    format = "vcf",
+    name = trackName,
+    url = vcfURL,
+    # kept in the base options even when empty, so a trackConfig indexURL
+    # conflicts and is dropped; removed from the message below when empty
+    indexURL = indexURL
+  )
+
+  allowed <- c(.validIgvTrackOptions, .variantTrackOptions)
+  config <- .sanitizeAndMergeOptions(config, trackConfig, allowed = allowed)
+  if (!nzchar(config$indexURL)) config$indexURL <- NULL
+  list(config = config, files = character(0))
+} # .vcfUrlTrackPayload
+
+#-------------------------------------------------------------------------------
 #' load a GWAS (genome-wide association study) track
 #' provided as a data.frame
 #'
