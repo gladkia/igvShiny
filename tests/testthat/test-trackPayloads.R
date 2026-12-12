@@ -519,7 +519,8 @@ test_that("gff3 and splice junction loaders send their pre-refactor keys", {
   loadSpliceJunctionTrackFromLocalData(session, id, "jl",
                                        payload_junction_tbl())
   msg <- last_message(session, "loadSpliceJunctionTrackFromURL")
-  expect_identical(names(msg), sj_keys)
+  # the served bed is tab-separated, and igv.js has to be told
+  expect_identical(names(msg), c(sj_keys, "delimiter"))
   # the served file is the six-column junction bed the builder writes
   served <- readLines(file.path(get_tracks_dir(), basename(msg$url)))
   expect_length(served, 2L)
