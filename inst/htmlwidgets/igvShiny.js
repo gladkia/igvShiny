@@ -958,6 +958,10 @@ addBrowserMessageHandler("loadBedTrackFromFile",
                     order: Number.MAX_VALUE,
                     url: dataURL,
                     indexed: false,
+                    // igvShiny writes this file with tabs; by default
+                    // igv.js splits at any whitespace, cutting names with
+                    // spaces and shifting score and strand
+                    delimiter: "\t",
                     // loadTrack(<annotation track>) sends its displayMode
                     // slot; the other bed loaders never do and stay EXPANDED
                     displayMode: message.displayMode || "EXPANDED",

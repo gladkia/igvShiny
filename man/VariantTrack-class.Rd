@@ -54,6 +54,8 @@ configuration; with \code{index = ""} no indexURL is sent and igv.js
 downloads and parses the whole vcf file when the track loads, whatever the
 visibilityWindow. A \code{colorBy} in \code{trackConfig} takes precedence
 over \code{anchorColor}; variants without that attribute are drawn gray.
+\code{colorBy = "none"} turns attribute coloring off, so every variant
+is drawn in the plain color (from \code{anchorColor}).
 }
 \section{Slots}{
 

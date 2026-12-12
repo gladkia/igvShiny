@@ -3225,6 +3225,10 @@ loadSpliceJunctionTrackFromLocalData <-
     displayMode = displayMode,
     trackConfig = trackConfig
   )
+  # igv.js splits bed lines at any whitespace unless told otherwise, which
+  # cuts names with spaces; this file is tab-separated. Not set for user
+  # urls: those may hold space-separated bed
+  payload$config$delimiter <- "\t"
   payload$files <- path
   payload
 } # .spliceJunctionTrackPayload

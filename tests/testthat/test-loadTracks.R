@@ -661,3 +661,50 @@ test_that("a junction track cannot take its alignment track's name (#149)", {
   # rejected before removeTracksByName could delete the source
   expect_length(sent_messages(session), 0L)
 })
+
+# igv.js splits bed lines at any whitespace unless told otherwise
+# (config.delimiter || /\s+/ in igv-3.8.4.min.js), so a name with spaces
+# loses its tail and score/strand shift into the wrong columns
+test_that("the bed handler decodes names with spaces whole (real igv.js)", {
+  res <- run_js_scenario("bed-delimiter", "bedDelimiter")
+  expect_identical(res$configs[[1]]$delimiter, "\t")
+  feat <- res$bedFeatures[[1]]
+  expect_identical(feat$name, "gene A")
+  expect_identical(feat$score, 500L)
+  expect_identical(feat$strand, "+")
+  expect_identical(feat$start, 100L)
+  expect_identical(feat$end, 200L)
+})
+
+test_that("local junction beds keep spaced names; user urls stay flexible", {
+  res <- run_js_scenario("bed-delimiter", "bedDelimiter")
+  expect_identical(res$configs[[2]]$delimiter, "\t")
+  feat <- res$junctionLocalFeatures[[1]]
+  expect_identical(feat$name, "junction one")
+  expect_identical(feat$score, 12L)
+  expect_identical(feat$strand, "-")
+  # a user-supplied url may be space-separated: no delimiter is forced
+  expect_null(res$configs[[3]]$delimiter)
+  feat <- res$junctionRemoteSpaceFeatures[[1]]
+  expect_identical(feat$name, "juncRemote")
+  expect_identical(feat$score, 12L)
+  expect_identical(feat$strand, "-")
+})
+
+test_that("local junction loader sends a tab delimiter, url loader none", {
+  session <- fake_session()
+  tbl <- junction_tbl()
+  tbl$name <- c("junction one", "junction two")
+  loadSpliceJunctionTrackFromLocalData(session, ELEMENT_ID, "j", tbl)
+  msg <- last_message(session, "loadSpliceJunctionTrackFromURL")
+  expect_identical(msg$delimiter, "\t")
+  # the written file keeps the spaced name whole in its tab-separated column
+  bed <- read_staged_bed(msg)
+  expect_identical(bed[[4]], c("junction one", "junction two"))
+
+  loadSpliceJunctionTrackFromURL(session, ELEMENT_ID, "ju",
+                                 "https://example.org/a.bed")
+  msg <- last_message(session, "loadSpliceJunctionTrackFromURL")
+  expect_null(msg$delimiter)
+  end_session(session)
+})

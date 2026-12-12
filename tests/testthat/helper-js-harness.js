@@ -538,6 +538,57 @@ function runHarness(jsPath, scenario) {
          };
       }
 
+      if (scenario === 'bed-delimiter') {
+         // Only on request: the config each bed-file handler passes to
+         // igv.js, and the bed text igvShiny wrote, decoded by the REAL
+         // bundled FeatureParser (helper-igv-decode.js). Names with spaces
+         // must arrive whole, score and strand from the right columns.
+         global.location = { href: 'http://127.0.0.1:1234/' };
+         pend.length = 0;
+         configs.length = 0;
+         w.renderValue(opts('hg38'));
+         pend[0].res(mkBrowser('hg38'));
+         await tick();
+         handlers.loadBedTrackFromFile({
+            elementID: 'igv1', trackName: 'bed',
+            bedFilepath: 'tracks/a.bed', color: 'red', trackHeight: 50
+         });
+         handlers.loadSpliceJunctionTrackFromURL({
+            elementID: 'igv1', trackName: 'junctionsLocal',
+            url: 'tracks/j.bed', indexURL: '', delimiter: '\t',
+            displayMode: 'COLLAPSED', trackHeight: 100
+         });
+         handlers.loadSpliceJunctionTrackFromURL({
+            elementID: 'igv1', trackName: 'junctionsRemote',
+            url: 'https://example.org/j.bed', indexURL: '',
+            displayMode: 'COLLAPSED', trackHeight: 100
+         });
+         const decode = require('./helper-igv-decode.js')(
+            require('path').join(require('path').dirname(process.argv[2]),
+                                 'lib', 'igv-3.8.4.min.js'));
+         const bedText = 'chr1\t100\t200\tgene A\t500\t+\n';
+         const juncText =
+            'chr1\t100\t200\tjunction one\t12\t-\n';
+         // the handler's config minus what only igvShiny.js or the
+         // browser reads; the parser gets the file text directly
+         const parserConfig = (c) => {
+            const p = Object.assign({}, c);
+            for (const k of ['name', 'url', 'height', 'order', 'indexed',
+                             'color', 'displayMode']) {
+               delete p[k];
+            }
+            return p;
+         };
+         results.bedDelimiter = {
+            configs: configs.slice(),
+            bedFeatures: await decode(parserConfig(configs[0]), bedText),
+            junctionLocalFeatures:
+               await decode(parserConfig(configs[1]), juncText),
+            junctionRemoteSpaceFeatures: await decode(
+               parserConfig(configs[2]), 'chr1 100 200 juncRemote 12 -\n')
+         };
+      }
+
       if (scenario === 'track-config') {
          // Only on request: a config list from loadTrack() reaches igv.js
          pend.length = 0;
