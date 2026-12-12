@@ -246,7 +246,8 @@ test_that("a url VariantTrack with index = '' sends no indexURL", {
   session <- fake_session()
   expect_warning(
     loadTrack(session, STAGE4_ID, track,
-              trackConfig = list(indexURL = "https://example.org/x.tbi")),
+              trackConfig = list(indexURL = "https://example.org/x.tbi",
+                                 indexURL = "https://example.org/y.tbi")),
     "indexURL"
   )
   msg <- last_message(session, "loadTrackConfig")

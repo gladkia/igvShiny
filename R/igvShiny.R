@@ -119,7 +119,8 @@
                  "arguments and will be ignored: %s")
     warning(sprintf(fmt, toString(conflictingKeys)))
     # Prioritize base options for security and clarity
-    userOptions[conflictingKeys] <- NULL
+    # (by %in%, not [<-: a repeated name must lose every copy)
+    userOptions <- userOptions[!names(userOptions) %in% conflictingKeys]
   }
 
   # Map trackHeight alias to height for consistency with loader arguments
@@ -142,7 +143,7 @@
     fmt <- paste("Ignoring invalid or unsupported track options in",
                  "trackConfig: %s")
     warning(sprintf(fmt, toString(invalidKeys)))
-    userOptions[invalidKeys] <- NULL
+    userOptions <- userOptions[!names(userOptions) %in% invalidKeys]
   }
 
   # Merge the sanitized user options with the base options

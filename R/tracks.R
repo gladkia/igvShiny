@@ -860,7 +860,7 @@ setMethod(".trackPayload", "QuantitativeTrack",
     warning(sprintf(paste("User-provided trackConfig options conflict with",
                           "track slots and will be ignored: %s"),
                     toString(clash)))
-    trackConfig[clash] <- NULL
+    trackConfig <- trackConfig[!names(trackConfig) %in% clash]
   }
   c(slotOptions, trackConfig)
 }
@@ -892,7 +892,8 @@ setMethod(".trackPayload", "QuantitativeTrack",
 #' (logical, default TRUE), \code{trackConfig} (a named list of additional
 #' igv.js track configuration options, merged onto the track's own) and
 #' \code{validateReference} (logical, default TRUE: check the track contigs
-#' and coordinates against the active reference genome)
+#' and coordinates against the active reference genome; tracks read by url
+#' are not checked)
 #'
 #' @return nothing
 #'
@@ -1178,7 +1179,8 @@ CramTrack <- function(trackName,
 #' the three genotype colors, displayMode, trackHeight (as height) and
 #' visibilityWindow to igv.js. A url track is sent as one igv.js track
 #' configuration; with \code{index = ""} no indexURL is sent and igv.js
-#' downloads and parses the whole vcf file instead of querying an index.
+#' downloads and parses the whole vcf file when the track loads, whatever the
+#' visibilityWindow.
 #'
 #' @slot displayMode character, "COLLAPSED", "SQUISHED" or "EXPANDED"
 #' @slot vcf.obj a \code{VCF} object, or NULL for a url track

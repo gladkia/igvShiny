@@ -123,7 +123,8 @@ igv.js track configuration}
 (logical, default TRUE), \code{trackConfig} (a named list of additional
 igv.js track configuration options, merged onto the track's own) and
 \code{validateReference} (logical, default TRUE: check the track contigs
-and coordinates against the active reference genome)}
+and coordinates against the active reference genome; tracks read by url
+are not checked)}
 
 \item{deleteTracksOfSameName}{logical, default TRUE}
 
