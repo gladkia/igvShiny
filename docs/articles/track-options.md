@@ -43,7 +43,7 @@ is handed — including the defaults the loader fills in:
 `#> loadBedTrackFromFile`\
 `#>   elementID: igv`\
 `#>   trackName: my regions`\
-`#>   bedFilepath: tracks/file231d1b27fa98.bed`\
+`#>   bedFilepath: tracks/file2aa434970f42.bed`\
 `#>   color: `\
 `#>   trackHeight: 50`\
 `#>   displayMode: EXPANDED`\
@@ -337,7 +337,7 @@ without it the parser guesses the layout from header names it recognises
 `#> loadGwasTrack`\
 `#>   elementID: igv`\
 `#>   trackName: gwas`\
-`#>   gwasDataFilepath: tracks/file231d7ebd8f80.gwas`\
+`#>   gwasDataFilepath: tracks/file2aa41871765c.gwas`\
 `#>   color: red`\
 `#>   trackHeight: 200`\
 `#>   autoscale: FALSE`\
@@ -496,7 +496,7 @@ options that are useful from R, and it grows.
 
 \
 [`sessionInfo`](https://rdrr.io/r/utils/sessionInfo.html)`(``)`\
-`#> R Under development (unstable) (2026-12-10 r91052)`\
+`#> R Under development (unstable) (2026-12-15 r91103)`\
 `#> Platform: x86_64-pc-linux-gnu`\
 `#> Running under: Ubuntu 26.04.1 LTS`\
 `#> `\
@@ -533,7 +533,7 @@ options that are useful from R, and it grows.
 `#> [16] backports_1.5.1         htmlwidgets_1.6.4       checkmate_2.3.4        `\
 `#> [19] bookdown_0.48           desc_1.4.3              GenomeInfoDbData_1.2.15`\
 `#> [22] bslib_0.12.0            rlang_1.3.0             cachem_1.1.0           `\
-`#> [25] httpuv_1.6.17           xfun_0.63               fs_2.1.0               `\
+`#> [25] httpuv_1.6.17           xfun_0.64               fs_2.1.0               `\
 `#> [28] sass_0.5.0              otel_0.3.0              cli_3.6.6              `\
 `#> [31] formatR_1.14            pkgdown_2.2.1           magrittr_2.0.5         `\
 `#> [34] futile.options_1.0.1    digest_0.6.39           xtable_1.8-8           `\

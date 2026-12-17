@@ -111,4 +111,5 @@ if (requireNamespace("VariantAnnotation", quietly = TRUE)) {
   track <- VariantTrack("cebpa variants", vcf)
   trackSize(track)
 }
+#> [1] 162
 ```
