@@ -37,7 +37,7 @@ sources=(
 )
 
 # Placeholder and unreachable-by-design hosts used in documentation examples.
-placeholder_re='^https?://(example\.org|127\.0\.0\.1|localhost|a\.bed|b\.bed|\.\.\.)'
+placeholder_re='^https?://(example\.org|example\.com|host/|127\.0\.0\.1|localhost|a\.bed|b\.bed|\.\.\.)'
 
 # Attribution links in comments, not assets igv.js fetches. Their last segment
 # looks like a file, so the scrape below keeps them, and bot-blocking hosts
@@ -96,6 +96,13 @@ check_url() {
     return 0
   fi
   code=$(curl -sSL -A "$ua" --max-time 30 -o /dev/null -w '%{http_code}' -r 0-0 "$url" 2>/dev/null)
+  if [[ "$code" =~ ^2 ]]; then
+    echo "$code"
+    return 0
+  fi
+  # Some hosts refuse our user agent itself: ENCODE answers 405 to it and 206
+  # to curl's default one (#238). Last try with curl's own user agent.
+  code=$(curl -sSL --max-time 30 -o /dev/null -w '%{http_code}' -r 0-0 "$url" 2>/dev/null)
   echo "$code"
   [[ "$code" =~ ^2 ]]
 }
