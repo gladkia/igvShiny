@@ -110,6 +110,12 @@ get_css_genomes <- function(test = FALSE) {
 #' @param genomeAnnotation character when supplying a custom (non-stock) genome,
 #' a file path or URL pointing to a genome annotation file in
 #' a gff3 format
+#' @param genomeAnnotationIndex character optional, a file path or URL of
+#' the tabix index (".tbi", or ".csi" version 1) of a bgzipped, sorted
+#' gff3 supplied as \code{genomeAnnotation}. With an index only the
+#' visible locus is fetched, instead of the whole annotation file.
+#' Requires \code{genomeAnnotation}. Local files need a running shiny session
+#' for this; without one the index is ignored.
 #'
 #' @examples
 #' genomeSpec <-
@@ -148,7 +154,12 @@ parseAndValidateGenomeSpec <- function(genomeName,
                                        dataMode = NA,
                                        fasta = NA,
                                        fastaIndex = NA,
-                                       genomeAnnotation = NA) {
+                                       genomeAnnotation = NA,
+                                       genomeAnnotationIndex = NA) {
+  checkmate::assert_string(genomeAnnotationIndex, na.ok = TRUE, min.chars = 1)
+  if (!is.na(genomeAnnotationIndex) && is.na(genomeAnnotation)) {
+    stop("genomeAnnotationIndex requires genomeAnnotation")
+  }
   options <- list()
   options[["stockGenome"]] <- stockGenome
   options[["dataMode"]] <- dataMode
@@ -179,6 +190,7 @@ parseAndValidateGenomeSpec <- function(genomeName,
     options[["fasta"]] <- NA
     options[["fastaIndex"]] <- NA
     options[["annotation"]] <- NA
+    options[["annotationIndex"]] <- NA
     options[["validated"]] <- TRUE
   }# stockGenome requested
 
@@ -210,12 +222,15 @@ parseAndValidateGenomeSpec <- function(genomeName,
     stopifnot(exists.function(fastaIndex))
     if (!is.na(genomeAnnotation))
       stopifnot(exists.function(genomeAnnotation))
+    if (!is.na(genomeAnnotationIndex))
+      stopifnot(exists.function(genomeAnnotationIndex))
 
     options[["genomeName"]] <- genomeName
     options[["fasta"]] <- fasta
     options[["fastaIndex"]] <- fastaIndex
     options[["initialLocus"]] <- initialLocus
     options[["annotation"]] <- genomeAnnotation
+    options[["annotationIndex"]] <- genomeAnnotationIndex
     options[["validated"]] <- TRUE
   } # if !stockGenome
 

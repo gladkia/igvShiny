@@ -11,7 +11,8 @@ parseAndValidateGenomeSpec(
   dataMode = NA,
   fasta = NA,
   fastaIndex = NA,
-  genomeAnnotation = NA
+  genomeAnnotation = NA,
+  genomeAnnotationIndex = NA
 )
 }
 \arguments{
@@ -36,6 +37,13 @@ essential for all but the very small custom genomes.}
 \item{genomeAnnotation}{character when supplying a custom (non-stock) genome,
 a file path or URL pointing to a genome annotation file in
 a gff3 format}
+
+\item{genomeAnnotationIndex}{character optional, a file path or URL of
+the tabix index (".tbi", or ".csi" version 1) of a bgzipped, sorted
+gff3 supplied as \code{genomeAnnotation}. With an index only the
+visible locus is fetched, instead of the whole annotation file.
+Requires \code{genomeAnnotation}. Local files need a running shiny session
+for this; without one the index is ignored.}
 }
 \value{
 an options list directly usable by igvApp.js, and thus igv.js

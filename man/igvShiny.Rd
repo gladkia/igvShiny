@@ -15,7 +15,8 @@ igvShiny(
 }
 \arguments{
 \item{genomeOptions}{a list with these fields: genomeName, initialLocus,
-annotation, dataMode, fasta, fastaIndex, stockGenome, validated}
+annotation, dataMode, fasta, fastaIndex, stockGenome, validated, and
+optionally annotationIndex (the tabix index of a bgzipped annotation)}
 
 \item{width}{a character string, standard css notations,
 either e.g., "1000px" or "95\%"}

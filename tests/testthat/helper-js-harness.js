@@ -415,6 +415,63 @@ function runHarness(jsPath, scenario) {
          global.igv.createBrowser = prevCreate;
       }
 
+      if (scenario === 'annotation-index') {
+         // Only on request (#174): the annotation track config with and
+         // without a tabix index, in both data modes. Without an index the
+         // config must carry no new keys at all.
+         global.location = { href: 'http://127.0.0.1:1234/?x=1' };
+         results.annotationIndex = {};
+         const custom = (extra) => Object.assign({
+            genomeName: 'ribo', stockGenome: false,
+            initialLocus: 'all', moduleNS: '', tracks: [], trackHeight: '100',
+            fasta: 'tracks/genome.fa', fastaIndex: 'tracks/genome.fa.fai'
+         }, extra);
+         const cases = {
+            localIndexed: custom({
+               dataMode: 'localFiles', annotation: 'tracks/genes.gff3.gz',
+               annotationIndex: 'tracks/genes.gff3.gz.tbi'
+            }),
+            localServed: custom({
+               dataMode: 'localFiles',
+               annotation: 'session/tok/dataobj/genes.gff3.gz?w=0&nonce=1',
+               annotationIndex:
+                  'session/tok/dataobj/genes.gff3.gz.tbi?w=0&nonce=2'
+            }),
+            localPlain: custom({
+               dataMode: 'localFiles', annotation: 'tracks/genes.gff3'
+            }),
+            localLegacy: custom({
+               dataMode: 'localFiles', annotation: 'tracks/genes.gff3',
+               annotationIndex: null
+            }),
+            httpIndexed: custom({
+               dataMode: 'http',
+               annotation: 'https://example.org/genes.gff3.gz',
+               annotationIndex: 'https://example.org/genes.gff3.gz.tbi'
+            }),
+            httpPlain: custom({
+               dataMode: 'http',
+               annotation: 'https://example.org/genes.gff3'
+            })
+         };
+         for (const key of Object.keys(cases)) {
+            pend.length = 0;
+            const created = [];
+            const prevCreate = global.igv.createBrowser;
+            global.igv.createBrowser = (node, opts) => {
+               created.push(opts);
+               return prevCreate(node, opts);
+            };
+            w.renderValue(cases[key]);
+            pend[0].res(mkBrowser('ribo'));
+            await tick();
+            results.annotationIndex[key] = {
+               tracks: created[0].reference.tracks || []
+            };
+            global.igv.createBrowser = prevCreate;
+         }
+      }
+
       if (scenario === 'same-name-race') {
          // #208: same-name replacements back to back, loads settling later;
          // only the second track may remain. Covered: the ready path, the

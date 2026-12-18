@@ -1,3 +1,5 @@
+## igvShiny 1.11.21 - 2026-12-18
+* Support a tabix index for the gff3 annotation of a custom genome: genomeAnnotationIndex
 ## igvShiny 1.11.20 - 2026-12-18
 * Fix tabs and newlines in names shifting columns or splitting records in track files igvShiny writes
 * Use %09, %0A and %0D for tabs and newlines in GFF3 attributes so that distinct values stay distinct

@@ -266,7 +266,8 @@
 #' @importFrom futile.logger flog.debug
 #'
 #' @param genomeOptions a list with these fields: genomeName, initialLocus,
-#' annotation, dataMode, fasta, fastaIndex, stockGenome, validated
+#' annotation, dataMode, fasta, fastaIndex, stockGenome, validated, and
+#' optionally annotationIndex (the tabix index of a bgzipped annotation)
 #' @param width a character string, standard css notations,
 #' either e.g., "1000px" or "95\%"
 #' @param height a character string, needs to be an explicit pixel measure,
@@ -300,19 +301,19 @@ igvShiny <- function(genomeOptions,
                      elementId = NULL,
                      displayMode = "squished",
                      tracks = list()) {
-  stopifnot(
-    sort(names(genomeOptions)) ==
-      c(
-        "annotation",
-        "dataMode",
-        "fasta",
-        "fastaIndex",
-        "genomeName",
-        "initialLocus",
-        "stockGenome",
-        "validated"
-      )
+  required.names <- c(
+    "annotation",
+    "dataMode",
+    "fasta",
+    "fastaIndex",
+    "genomeName",
+    "initialLocus",
+    "stockGenome",
+    "validated"
   )
+  # annotationIndex is optional: options lists built before #174 lack it
+  option.names <- setdiff(names(genomeOptions), "annotationIndex")
+  stopifnot(sort(option.names) == required.names)
   stopifnot(genomeOptions[["validated"]])
 
   # the reference check reads fastaIndex off disk, and the block below rewrites
@@ -326,6 +327,7 @@ igvShiny <- function(genomeOptions,
     fasta.file <- genomeOptions[["fasta"]]
     fasta.indexFile <- genomeOptions[["fastaIndex"]]
     gff3.file <- genomeOptions[["annotation"]]
+    gff3.indexFile <- genomeOptions[["annotationIndex"]]
     # igv.js reads an indexed fasta by Range requests only; the "tracks"
     # resource path ignores Range and answers with the whole file, which
     # never finishes for a multi-GB genome behind a remote server (#183)
@@ -343,13 +345,22 @@ igvShiny <- function(genomeOptions,
       genomeOptions[["fastaIndex"]] <-
         file.path(basename(directory.name), basename(fasta.indexFile))
     }
-    # the annotation is fetched whole, so it stays on the static path, which
-    # streams from disk instead of reading the file into R memory
-    if (!is.na(gff3.file)) {
+    # an unindexed annotation is fetched whole, so it stays on the static
+    # path, which streams from disk instead of reading the file into R
+    # memory. A tabix-indexed one is read by Range requests only, so it is
+    # served like the fasta above. Without a session there is no Range
+    # support: the index is dropped and the file is fetched whole
+    has.annotationIndex <- !is.null(gff3.indexFile) && !is.na(gff3.indexFile)
+    if (has.annotationIndex && !is.null(session)) {
+      genomeOptions[["annotation"]] <- serveLocalFile(session, gff3.file)
+      genomeOptions[["annotationIndex"]] <-
+        serveLocalFile(session, gff3.indexFile)
+    } else if (!is.na(gff3.file)) {
       destination <- file.path(directory.name, basename(gff3.file))
       file.copy(gff3.file, destination, overwrite = TRUE)
       genomeOptions[["annotation"]] <-
         file.path(basename(directory.name), basename(gff3.file))
+      genomeOptions[["annotationIndex"]] <- NA
     }
   } # if custom genome, local files
 
