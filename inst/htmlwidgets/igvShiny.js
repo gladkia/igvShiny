@@ -298,6 +298,7 @@ HTMLWidgets.widget({
                                                  options.fasta,
                                                  options.fastaIndex,
                                                  options.annotation,
+                                                 options.annotationIndex,
                                                  options.moduleNS,
                                                  options.tracks);
 
@@ -556,7 +557,7 @@ function pinnedReference(genomeName)
 }
 //------------------------------------------------------------------------------------------------------------
 function genomeSpecificOptions(genomeName, stockGenome, dataMode, initialLocus, displayMode, trackHeight,
-                               fasta, fastaIndex, annotation, moduleNS, tracks)
+                               fasta, fastaIndex, annotation, annotationIndex, moduleNS, tracks)
 {
     if(stockGenome){
        igvOptions = {
@@ -620,13 +621,21 @@ function genomeSpecificOptions(genomeName, stockGenome, dataMode, initialLocus, 
             "name": "GENES",
             "height": 200,
             "order": Number.MAX_VALUE}
+        // with indexURL igv.js reads only the visible locus, by Range requests;
+        // without an index no key is added (#174)
         if(dataMode == "http"){
            remoteCustomGenome_options.reference.tracks = [annotationTrack];
            remoteCustomGenome_options.reference.tracks[0].url = annotation;
+           if(annotationIndex != null){
+              annotationTrack.indexURL = annotationIndex;
+              }
            }
         if(dataMode == "localFiles"){
            localCustomGenome_options.reference.tracks = [annotationTrack];
            localCustomGenome_options.reference.tracks[0].url = appUrl(annotation);
+           if(annotationIndex != null){
+              annotationTrack.indexURL = appUrl(annotationIndex);
+              }
            }
         } // if annotation (gff3) supplied
     

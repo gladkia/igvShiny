@@ -124,6 +124,7 @@ test_that("Parsing and validation of stock genome specs works", {
     sort(names(options)),
     c(
       "annotation",
+      "annotationIndex",
       "dataMode",
       "fasta",
       "fastaIndex",
