@@ -116,6 +116,9 @@ get_css_genomes <- function(test = FALSE) {
 #' visible locus is fetched, instead of the whole annotation file.
 #' Requires \code{genomeAnnotation}. Local files need a running shiny session
 #' for this; without one the index is ignored.
+#' The price of an index: genes are drawn only when zoomed in, not in the
+#' whole-genome view (\code{initialLocus = "all"}), and a gene can be found by
+#' name only in a region that was already loaded.
 #'
 #' @examples
 #' genomeSpec <-

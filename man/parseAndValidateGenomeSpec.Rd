@@ -43,7 +43,10 @@ the tabix index (".tbi", or ".csi" version 1) of a bgzipped, sorted
 gff3 supplied as \code{genomeAnnotation}. With an index only the
 visible locus is fetched, instead of the whole annotation file.
 Requires \code{genomeAnnotation}. Local files need a running shiny session
-for this; without one the index is ignored.}
+for this; without one the index is ignored.
+The price of an index: genes are drawn only when zoomed in, not in the
+whole-genome view (\code{initialLocus = "all"}), and a gene can be found by
+name only in a region that was already loaded.}
 }
 \value{
 an options list directly usable by igvApp.js, and thus igv.js

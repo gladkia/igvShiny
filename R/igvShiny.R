@@ -312,7 +312,8 @@ igvShiny <- function(genomeOptions,
     "validated"
   )
   # annotationIndex is optional: options lists built before #174 lack it
-  option.names <- setdiff(names(genomeOptions), "annotationIndex")
+  option.names <- names(genomeOptions)
+  option.names <- option.names[option.names != "annotationIndex"]
   stopifnot(sort(option.names) == required.names)
   stopifnot(genomeOptions[["validated"]])
 
