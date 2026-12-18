@@ -37,7 +37,7 @@ sources=(
 )
 
 # Placeholder and unreachable-by-design hosts used in documentation examples.
-placeholder_re='^https?://(example\.org|example\.com|host/|127\.0\.0\.1|localhost|a\.bed|b\.bed|\.\.\.)'
+placeholder_re='^https?://(example\.(org|com)([/:?#]|$)|host/|127\.0\.0\.1|localhost|a\.bed|b\.bed|\.\.\.)'
 
 # Attribution links in comments, not assets igv.js fetches. Their last segment
 # looks like a file, so the scrape below keeps them, and bot-blocking hosts
