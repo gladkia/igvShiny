@@ -2694,7 +2694,7 @@ loadGFF3TrackFromLocalData <-
   checkmate::assert_string(path)
 
   write.table(
-    .sanitizeTabularFields(tbl.gff3),
+    .sanitizeTabularFields(tbl.gff3, percentEncode = TRUE),
     sep = "\t",
     row.names = FALSE,
     quote = FALSE,

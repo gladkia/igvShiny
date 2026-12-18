@@ -590,6 +590,36 @@ test_that(".gff3TrackPayload keeps one record per row despite tabs", {
   lines <- tab_field_lines(path)
   expect_length(lines, NROW(tbl) + 1L) # header line included
   expect_identical(lengths(lines), rep(NCOL(tbl), NROW(tbl) + 1L))
+  # GFF3 escapes, so "a b" and "a\tb" stay distinct attribute values
+  expect_identical(lines[[2]][9], "ID=x;Note=a%09b%0Ac")
+})
+
+test_that(".sanitizeTabularFields keeps a character matrix column", {
+  path <- tempfile(fileext = ".bed")
+  on.exit(unlink(path))
+  tbl <- data.frame(chr = "chr1", start = c(10, 20), end = c(15, 25))
+  tbl$extra <- I(cbind(name = c("a\tb", "c"), score = c("1", "2"),
+                       strand = c("+", "-")))
+  igvShiny:::.bedTrackPayload("bed", tbl, path)
+  lines <- tab_field_lines(path)
+  expect_length(lines, 2L)
+  expect_identical(lengths(lines), c(6L, 6L))
+  expect_identical(lines[[1]][4], "a b")
+})
+
+test_that(".gwasTrackPayload cleans a tab in a column name", {
+  path <- tempfile(fileext = ".gwas")
+  on.exit(unlink(path))
+  tbl <- data.frame(
+    snp = c("rs1", "rs2"), chr = c("1", "2"),
+    pos = c(100, 200), pval = c(0.5, 1e-8),
+    stringsAsFactors = FALSE
+  )
+  tbl[["Sample\tcohort"]] <- c("x", "y")
+  igvShiny:::.gwasTrackPayload("gwas", tbl, path)
+  lines <- tab_field_lines(path)
+  expect_identical(lengths(lines), rep(NCOL(tbl), NROW(tbl) + 1L))
+  expect_identical(lines[[1]][5], "Sample cohort")
 })
 
 test_that(".spliceJunctionTrackPayload keeps one record per row", {
