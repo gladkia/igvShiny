@@ -46,7 +46,8 @@ function loadParser(igvPath) {
 }
 
 async function decode(FeatureParser, config, text) {
-   const lines = text.split('\n');
+   // igv.js line readers drop the "\r" of a CRLF ending, as written on Windows
+   const lines = text.split('\n').map(l => l.endsWith('\r') ? l.slice(0, -1) : l);
    let i = 0;
    const reader = {
       nextLine: async () => i < lines.length ? lines[i++] : undefined
