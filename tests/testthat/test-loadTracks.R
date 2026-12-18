@@ -729,3 +729,44 @@ test_that("plain junction names become labels, packed ones stay", {
   expect_identical(read_staged_bed(msg)[[4]], "label=_;")
   end_session(session)
 })
+
+# IGVS-58: a tab in a name shifted score and strand a column right, a
+# newline split one record in two; the real bundled igv.js parser must see
+# one feature per row with score and strand from the right columns
+test_that("bed names with tab or newline stay one feature (real igv.js)", {
+  skip_if_not(nzchar(Sys.which("node")), "Node.js not available")
+  tbl <- data.frame(
+    chrom = rep("chr1", 4),
+    start = c(100, 300, 500, 700),
+    end = c(200, 400, 600, 800),
+    name = c("a\tb", "c\nd", "e\rf", "plain"),
+    score = c(500, 400, 300, 200),
+    strand = c("+", "-", "+", "-"),
+    stringsAsFactors = FALSE
+  )
+  path <- tempfile(fileext = ".bed")
+  on.exit(unlink(path))
+  payload <- igvShiny:::.bedTrackPayload("bed", tbl, path)
+  # the caller's data.frame must come back untouched
+  expect_identical(tbl$name, c("a\tb", "c\nd", "e\rf", "plain"))
+
+  binding <- system.file("htmlwidgets", "igvShiny.js", package = "igvShiny")
+  out <- system2(Sys.which("node"),
+                 args = c(shQuote(test_path("helper-js-harness.js")),
+                          shQuote(binding), "bed-delimiter", shQuote(path)),
+                 stdout = TRUE, stderr = TRUE)
+  status <- attr(out, "status")
+  if (!is.null(status) && status != 0L) {
+    fail(paste(c("harness failed:", out), collapse = "\n"))
+  }
+  res <- jsonlite::fromJSON(paste(out, collapse = "\n"),
+                            simplifyVector = FALSE)$bedDelimiter
+  feat <- res$bedHostileFeatures
+  expect_length(feat, NROW(tbl))
+  expect_identical(vapply(feat, function(f) f$name, character(1)),
+                   c("a b", "c d", "e f", "plain"))
+  expect_identical(vapply(feat, function(f) f$score, numeric(1)),
+                   c(500, 400, 300, 200))
+  expect_identical(vapply(feat, function(f) f$strand, character(1)),
+                   c("+", "-", "+", "-"))
+})

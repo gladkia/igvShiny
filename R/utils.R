@@ -166,3 +166,46 @@ get_tracks_dir <- function(env_var = "TRACKS_DIR") {
 .urlResolves <- function(url) {
   httr::status_code(httr::HEAD(url)) %/% 100L == 2L
 } # .urlResolves
+#-------------------------------------------------------------------------------
+#' Make text columns safe for a tab-separated file
+#'
+#' @description The loaders write their tables with
+#' \code{write.table(sep = "\t", quote = FALSE)}: a tab inside a text
+#' cell shifts the following columns and a newline or carriage return
+#' splits one record into two, silently corrupting what igv.js draws
+#' (IGVS-58). Replace each such character, on a copy, in character and
+#' factor columns and in the column names. Factor columns become character;
+#' character columns keep their attributes (a matrix column stays a matrix).
+#'
+#' @param tbl data.frame about to be written as a tab-separated table
+#' @param percentEncode TRUE writes \code{\%09}, \code{\%0A} and
+#' \code{\%0D} instead of a space, as GFF3 requires, so that two distinct
+#' attribute values cannot become the same one
+#'
+#' @return a copy of the data.frame, safe to write tab-separated
+#'
+#' @noRd
+.sanitizeTabularFields <- function(tbl, percentEncode = FALSE) {
+  checkmate::assert_class(tbl, "data.frame")
+  checkmate::assert_flag(percentEncode)
+
+  clean <- function(x) {
+    if (!percentEncode) {
+      return(gsub("[\t\r\n]", " ", x))
+    }
+    x <- gsub("\t", "%09", x, fixed = TRUE)
+    x <- gsub("\n", "%0A", x, fixed = TRUE)
+    gsub("\r", "%0D", x, fixed = TRUE)
+  }
+  for (column in seq_along(tbl)) {
+    x <- tbl[[column]]
+    if (is.factor(x)) {
+      tbl[[column]] <- clean(as.character(x))
+    } else if (is.character(x)) {
+      x[] <- clean(x)
+      tbl[[column]] <- x
+    }
+  }
+  names(tbl) <- clean(names(tbl))
+  tbl
+} # .sanitizeTabularFields

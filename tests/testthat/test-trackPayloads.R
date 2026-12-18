@@ -527,3 +527,109 @@ test_that("gff3 and splice junction loaders send their pre-refactor keys", {
   expect_length(strsplit(served[[1]], "\t")[[1]], 6L)
   end_session(session)
 })
+
+# IGVS-58: tabs and newlines in character fields must not shift columns or
+# split records in any tab-separated file igvShiny writes itself
+tab_field_lines <- function(path) {
+  strsplit(readLines(path), "\t", fixed = TRUE)
+}
+
+test_that(".bedpeTrackPayload keeps one record per row despite tabs", {
+  path <- tempfile(fileext = ".bedpe")
+  on.exit(unlink(path))
+  tbl <- data.frame(
+    chrom1 = "chr1", start1 = 100, end1 = 200,
+    chrom2 = "chr2", start2 = 300, end2 = 400,
+    name = "a\tb\nc", score = 7,
+    stringsAsFactors = FALSE
+  )
+  igvShiny:::.bedpeTrackPayload("bedpe", tbl, path)
+  expect_identical(tbl$name, "a\tb\nc")
+  lines <- tab_field_lines(path)
+  expect_length(lines, NROW(tbl))
+  expect_identical(lengths(lines), rep(NCOL(tbl), NROW(tbl)))
+  expect_identical(lines[[1]][7], "a b c")
+})
+
+test_that(".sanitizeTabularFields cleans factor columns too", {
+  tbl <- data.frame(
+    name = factor(c("a\tb", "c\nd")), score = c(500, 400)
+  )
+  out <- igvShiny:::.sanitizeTabularFields(tbl)
+  expect_identical(out$name, c("a b", "c d"))
+  expect_identical(out$score, tbl$score)
+  expect_true(is.factor(tbl$name))
+})
+
+test_that(".gwasTrackPayload keeps one record per row despite tabs", {
+  path <- tempfile(fileext = ".gwas")
+  on.exit(unlink(path))
+  tbl <- data.frame(
+    snp = c("rs1\t2", "rs3\n4"), chr = c("1", "2"),
+    pos = c(100, 200), pval = c(0.5, 1e-8),
+    stringsAsFactors = FALSE
+  )
+  igvShiny:::.gwasTrackPayload("gwas", tbl, path)
+  expect_identical(tbl$snp, c("rs1\t2", "rs3\n4"))
+  lines <- tab_field_lines(path)
+  expect_length(lines, NROW(tbl) + 1L) # header line included
+  expect_identical(lengths(lines), rep(NCOL(tbl), NROW(tbl) + 1L))
+  expect_identical(lines[[2]][1], "rs1 2")
+})
+
+test_that(".gff3TrackPayload keeps one record per row despite tabs", {
+  path <- tempfile(fileext = ".gff3")
+  on.exit(unlink(path))
+  tbl <- payload_gff3_tbl()[1, ]
+  tbl[[9]] <- "ID=x;Note=a\tb\nc"
+  igvShiny:::.gff3TrackPayload("gff3", tbl, path, colorTable = list(),
+                               colorByAttribute = "",
+                               displayMode = "EXPANDED",
+                               visibilityWindow = 5000)
+  expect_identical(tbl[[9]], "ID=x;Note=a\tb\nc")
+  lines <- tab_field_lines(path)
+  expect_length(lines, NROW(tbl) + 1L) # header line included
+  expect_identical(lengths(lines), rep(NCOL(tbl), NROW(tbl) + 1L))
+  # GFF3 escapes, so "a b" and "a\tb" stay distinct attribute values
+  expect_identical(lines[[2]][9], "ID=x;Note=a%09b%0Ac")
+})
+
+test_that(".sanitizeTabularFields keeps a character matrix column", {
+  path <- tempfile(fileext = ".bed")
+  on.exit(unlink(path))
+  tbl <- data.frame(chr = "chr1", start = c(10, 20), end = c(15, 25))
+  tbl$extra <- I(cbind(name = c("a\tb", "c"), score = c("1", "2"),
+                       strand = c("+", "-")))
+  igvShiny:::.bedTrackPayload("bed", tbl, path)
+  lines <- tab_field_lines(path)
+  expect_length(lines, 2L)
+  expect_identical(lengths(lines), c(6L, 6L))
+  expect_identical(lines[[1]][4], "a b")
+})
+
+test_that(".gwasTrackPayload cleans a tab in a column name", {
+  path <- tempfile(fileext = ".gwas")
+  on.exit(unlink(path))
+  tbl <- data.frame(
+    snp = c("rs1", "rs2"), chr = c("1", "2"),
+    pos = c(100, 200), pval = c(0.5, 1e-8),
+    stringsAsFactors = FALSE
+  )
+  tbl[["Sample\tcohort"]] <- c("x", "y")
+  igvShiny:::.gwasTrackPayload("gwas", tbl, path)
+  lines <- tab_field_lines(path)
+  expect_identical(lengths(lines), rep(NCOL(tbl), NROW(tbl) + 1L))
+  expect_identical(lines[[1]][5], "Sample cohort")
+})
+
+test_that(".spliceJunctionTrackPayload keeps one record per row", {
+  path <- tempfile(fileext = ".bed")
+  on.exit(unlink(path))
+  tbl <- payload_junction_tbl()
+  tbl$name <- c("j\tone", "j\ntwo")
+  igvShiny:::.spliceJunctionTrackPayload("sj", tbl, path)
+  expect_identical(tbl$name, c("j\tone", "j\ntwo"))
+  lines <- tab_field_lines(path)
+  expect_length(lines, NROW(tbl))
+  expect_identical(lengths(lines), rep(6L, NROW(tbl)))
+})

@@ -1,3 +1,6 @@
+## igvShiny 1.11.20 - 2026-12-18
+* Fix tabs and newlines in names shifting columns or splitting records in track files igvShiny writes
+* Use %09, %0A and %0D for tabs and newlines in GFF3 attributes so that distinct values stay distinct
 ## igvShiny 1.11.19 - 2026-12-12
 * Fix names with spaces being cut, with score and strand lost, in bed and local splice junction tracks
 * Fix loadSpliceJunctionTrackFromLocalData drawing no arcs for junctions with a plain name or none

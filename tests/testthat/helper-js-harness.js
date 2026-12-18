@@ -580,9 +580,16 @@ function runHarness(jsPath, scenario) {
             }
             return p;
          };
+         // IGVS-58: the bed text R actually wrote for names holding a tab,
+         // a newline or a CR; the parser must still see one feature per row
+         const hostileText = process.argv[4]
+            ? fs.readFileSync(process.argv[4], 'utf8')
+            : 'chr1\t100\t200\tgene A\t500\t+\n';
          results.bedDelimiter = {
             configs: configs.slice(),
             bedFeatures: await decode(parserConfig(configs[0]), bedText),
+            bedHostileFeatures:
+               await decode(parserConfig(configs[0]), hostileText),
             junctionLocalFeatures:
                await decode(parserConfig(configs[1]), juncText),
             junctionRemoteSpaceFeatures: await decode(

@@ -200,7 +200,7 @@ GWASTrack <- function(trackName,
     url <-
       tempfile(tmpdir = tdir, fileext = ".gwas") # expanded in javascript
     write.table(
-      data,
+      .sanitizeTabularFields(data),
       sep = "\t",
       row.names = FALSE,
       quote = FALSE,
