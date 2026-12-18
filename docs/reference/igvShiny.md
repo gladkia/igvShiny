@@ -20,7 +20,8 @@ igvShiny(
 - genomeOptions:
 
   a list with these fields: genomeName, initialLocus, annotation,
-  dataMode, fasta, fastaIndex, stockGenome, validated
+  dataMode, fasta, fastaIndex, stockGenome, validated, and optionally
+  annotationIndex (the tabix index of a bgzipped annotation)
 
 - width:
 

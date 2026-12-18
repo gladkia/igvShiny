@@ -52,15 +52,16 @@ empty browser in the page:
 `    initialLocus ``=`` ``"NDUFS2"`\
 `    ``)`\
 [`str`](https://rdrr.io/r/utils/str.html)`(``genomeOptions``)`\
-`#> List of 8`\
-`#>  $ stockGenome : logi TRUE`\
-`#>  $ dataMode    : logi NA`\
-`#>  $ validated   : logi TRUE`\
-`#>  $ genomeName  : chr "hg38"`\
-`#>  $ initialLocus: chr "NDUFS2"`\
-`#>  $ fasta       : logi NA`\
-`#>  $ fastaIndex  : logi NA`\
-`#>  $ annotation  : logi NA`
+`#> List of 9`\
+`#>  $ stockGenome    : logi TRUE`\
+`#>  $ dataMode       : logi NA`\
+`#>  $ validated      : logi TRUE`\
+`#>  $ genomeName     : chr "hg38"`\
+`#>  $ initialLocus   : chr "NDUFS2"`\
+`#>  $ fasta          : logi NA`\
+`#>  $ fastaIndex     : logi NA`\
+`#>  $ annotation     : logi NA`\
+`#>  $ annotationIndex: logi NA`
 
 `initialLocus` accepts a gene symbol, a `chrom:start-end` string, or
 `"all"` for the whole-genome view.
@@ -467,7 +468,7 @@ reports the directory in use.
 `#> [8] base     `\
 `#> `\
 `#> other attached packages:`\
-`#> [1] igvShiny_1.11.20     shiny_1.16.1         GenomicRanges_1.67.0`\
+`#> [1] igvShiny_1.11.21     shiny_1.16.1         GenomicRanges_1.67.0`\
 `#> [4] Seqinfo_1.5.0        IRanges_2.49.0       S4Vectors_0.53.1    `\
 `#> [7] BiocGenerics_0.61.1  generics_0.1.4       BiocStyle_2.43.0    `\
 `#> `\

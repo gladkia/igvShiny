@@ -11,7 +11,7 @@ to test their genome specification for validity"></head><body>
 
     <a class="navbar-brand me-2" href="../index.html">igvShiny</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">1.11.20</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">1.11.21</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -58,7 +58,8 @@ to test their genome specification for validity</p>
 <span>  dataMode <span class="op">=</span> <span class="cn">NA</span>,</span>
 <span>  fasta <span class="op">=</span> <span class="cn">NA</span>,</span>
 <span>  fastaIndex <span class="op">=</span> <span class="cn">NA</span>,</span>
-<span>  genomeAnnotation <span class="op">=</span> <span class="cn">NA</span></span>
+<span>  genomeAnnotation <span class="op">=</span> <span class="cn">NA</span>,</span>
+<span>  genomeAnnotationIndex <span class="op">=</span> <span class="cn">NA</span></span>
 <span><span class="op">)</span></span></code></pre></div>
     </div>
 
@@ -100,6 +101,18 @@ essential for all but the very small custom genomes.</p></dd>
 <dd><p>character when supplying a custom (non-stock) genome,
 a file path or URL pointing to a genome annotation file in
 a gff3 format</p></dd>
+
+
+<dt id="arg-genomeannotationindex">genomeAnnotationIndex<a class="anchor" aria-label="anchor" href="#arg-genomeannotationindex"></a></dt>
+<dd><p>character optional, a file path or URL of
+the tabix index (".tbi", or ".csi" version 1) of a bgzipped, sorted
+gff3 supplied as <code>genomeAnnotation</code>. With an index only the
+visible locus is fetched, instead of the whole annotation file.
+Requires <code>genomeAnnotation</code>. Local files need a running shiny session
+for this; without one the index is ignored.
+The price of an index: genes are drawn only when zoomed in, not in the
+whole-genome view (<code>initialLocus = "all"</code>), and a gene can be found by
+name only in a region that was already loaded.</p></dd>
 
 </dl></div>
     <div class="section level2">
