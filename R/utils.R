@@ -166,3 +166,31 @@ get_tracks_dir <- function(env_var = "TRACKS_DIR") {
 .urlResolves <- function(url) {
   httr::status_code(httr::HEAD(url)) %/% 100L == 2L
 } # .urlResolves
+#-------------------------------------------------------------------------------
+#' Make character columns safe for a tab-separated file
+#'
+#' @description The loaders write their tables with
+#' \code{write.table(sep = "\t", quote = FALSE)}: a tab inside a character
+#' cell shifts the following columns and a newline or carriage return
+#' splits one record into two, silently corrupting what igv.js draws
+#' (IGVS-58). Replace each such character with a single space, on a copy.
+#' Factor columns are written as text too, so they become character;
+#' numeric and logical columns are returned untouched.
+#'
+#' @param tbl data.frame about to be written as a tab-separated table
+#'
+#' @return a copy of the data.frame with tabs, newlines and carriage
+#' returns in character and factor columns replaced by spaces
+#'
+#' @noRd
+.sanitizeTabularFields <- function(tbl) {
+  checkmate::assert_class(tbl, "data.frame")
+
+  textual <- vapply(
+    tbl, function(x) is.character(x) || is.factor(x), logical(1)
+  )
+  for (column in which(textual)) {
+    tbl[[column]] <- gsub("[\t\r\n]", " ", as.character(tbl[[column]]))
+  }
+  tbl
+} # .sanitizeTabularFields

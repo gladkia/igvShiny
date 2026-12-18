@@ -1128,7 +1128,7 @@ loadBedTrack <-
   tbl <- tbl[new.order, ]
 
   write.table(
-    tbl,
+    .sanitizeTabularFields(tbl),
     sep = "\t",
     row.names = FALSE,
     col.names = FALSE,
@@ -1190,7 +1190,7 @@ loadBedTrack <-
 
   tbl <- tbl[order(tbl[[1]], tbl[[2]]), , drop = FALSE]
   write.table(
-    tbl,
+    .sanitizeTabularFields(tbl),
     sep = "\t",
     row.names = FALSE,
     col.names = FALSE,
@@ -1876,7 +1876,7 @@ loadGwasTrack <- function(session,
   checkmate::assert_string(path)
 
   write.table(
-    tbl.gwas,
+    .sanitizeTabularFields(tbl.gwas),
     sep = "\t",
     row.names = FALSE,
     quote = FALSE,
@@ -2694,7 +2694,7 @@ loadGFF3TrackFromLocalData <-
   checkmate::assert_string(path)
 
   write.table(
-    tbl.gff3,
+    .sanitizeTabularFields(tbl.gff3),
     sep = "\t",
     row.names = FALSE,
     quote = FALSE,
@@ -3234,7 +3234,7 @@ loadSpliceJunctionTrackFromLocalData <-
   )
 
   write.table(
-    tbl.bed,
+    .sanitizeTabularFields(tbl.bed),
     file = path,
     sep = "\t",
     quote = FALSE,

@@ -108,3 +108,20 @@ test_that("GWASTrack constructor fails with illegal arguments", {
     )
   )
 })
+
+# IGVS-58: a tab or newline in a character cell must not shift the columns
+# or split the record in the .gwas file the constructor writes
+test_that("GWASTrack writes one record per row despite tabs in cells", {
+  tbl <- data.frame(
+    snp = c("rs1\t2", "rs3\n4"), chrom = c("1", "2"),
+    pos = c(100, 200), pval = c(0.5, 1e-8),
+    stringsAsFactors = FALSE
+  )
+  track <- GWASTrack("tabbed gwas", tbl, chrom.col = 2, pos.col = 3,
+                     pval.col = 4)
+  on.exit(unlink(getUrl(track)))
+  expect_identical(tbl$snp, c("rs1\t2", "rs3\n4"))
+  lines <- strsplit(readLines(getUrl(track)), "\t", fixed = TRUE)
+  expect_length(lines, NROW(tbl) + 1L) # header line included
+  expect_identical(lengths(lines), rep(NCOL(tbl), NROW(tbl) + 1L))
+})
