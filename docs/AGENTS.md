@@ -42,7 +42,7 @@ slips, missing tests and docs. It reads the diff, so it cannot catch the
 class of bug that has actually hurt this package — the semantics of the
 bundled `igv.js`. Finding those means reading
 `inst/htmlwidgets/lib/igv-*.js` directly, and that path is filtered out
-of review on purpose (~8.7 MB of third-party code).
+of review on purpose (\~8.7 MB of third-party code).
 
 Two conventions exist for the bot’s benefit:
 

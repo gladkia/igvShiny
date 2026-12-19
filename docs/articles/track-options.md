@@ -43,7 +43,7 @@ is handed — including the defaults the loader fills in:
 `#> loadBedTrackFromFile`\
 `#>   elementID: igv`\
 `#>   trackName: my regions`\
-`#>   bedFilepath: tracks/file23a8cb9392.bed`\
+`#>   bedFilepath: tracks/file23ec39dfafa1.bed`\
 `#>   color: `\
 `#>   trackHeight: 50`\
 `#>   displayMode: EXPANDED`\
@@ -337,7 +337,7 @@ without it the parser guesses the layout from header names it recognises
 `#> loadGwasTrack`\
 `#>   elementID: igv`\
 `#>   trackName: gwas`\
-`#>   gwasDataFilepath: tracks/file23a8556aa4fa.gwas`\
+`#>   gwasDataFilepath: tracks/file23ec7860156f.gwas`\
 `#>   color: red`\
 `#>   trackHeight: 200`\
 `#>   autoscale: FALSE`\
@@ -496,7 +496,7 @@ options that are useful from R, and it grows.
 
 \
 [`sessionInfo`](https://rdrr.io/r/utils/sessionInfo.html)`(``)`\
-`#> R Under development (unstable) (2026-12-15 r91103)`\
+`#> R Under development (unstable) (2026-12-17 r91109)`\
 `#> Platform: x86_64-pc-linux-gnu`\
 `#> Running under: Ubuntu 26.04.1 LTS`\
 `#> `\
@@ -522,7 +522,7 @@ options that are useful from R, and it grows.
 `#> other attached packages:`\
 `#> [1] igvShiny_1.11.21     shiny_1.16.1         GenomicRanges_1.67.0`\
 `#> [4] Seqinfo_1.5.0        IRanges_2.49.0       S4Vectors_0.53.1    `\
-`#> [7] BiocGenerics_0.61.1  generics_0.1.4       BiocStyle_2.43.0    `\
+`#> [7] BiocGenerics_0.61.1  generics_0.1.4       BiocStyle_2.43.1    `\
 `#> `\
 `#> loaded via a namespace (and not attached):`\
 `#>  [1] jsonlite_2.0.0          futile.logger_1.4.9     compiler_4.7.0         `\
