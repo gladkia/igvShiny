@@ -43,7 +43,7 @@ is handed — including the defaults the loader fills in:
 `#> loadBedTrackFromFile`\
 `#>   elementID: igv`\
 `#>   trackName: my regions`\
-`#>   bedFilepath: tracks/file23ec39dfafa1.bed`\
+`#>   bedFilepath: tracks/file23904d8a61dc.bed`\
 `#>   color: `\
 `#>   trackHeight: 50`\
 `#>   displayMode: EXPANDED`\
@@ -337,7 +337,7 @@ without it the parser guesses the layout from header names it recognises
 `#> loadGwasTrack`\
 `#>   elementID: igv`\
 `#>   trackName: gwas`\
-`#>   gwasDataFilepath: tracks/file23ec7860156f.gwas`\
+`#>   gwasDataFilepath: tracks/file23902a2934c3.gwas`\
 `#>   color: red`\
 `#>   trackHeight: 200`\
 `#>   autoscale: FALSE`\
@@ -526,7 +526,7 @@ options that are useful from R, and it grows.
 `#> `\
 `#> loaded via a namespace (and not attached):`\
 `#>  [1] jsonlite_2.0.0          futile.logger_1.4.9     compiler_4.7.0         `\
-`#>  [4] BiocManager_1.30.27     promises_1.5.0          Rcpp_1.1.2             `\
+`#>  [4] BiocManager_1.30.28     promises_1.5.0          Rcpp_1.1.2             `\
 `#>  [7] later_1.4.8             jquerylib_0.1.4         systemfonts_1.3.6      `\
 `#> [10] textshaping_1.1.0       yaml_2.3.12             fastmap_1.2.0          `\
 `#> [13] mime_0.13               R6_2.6.1                knitr_1.52             `\
