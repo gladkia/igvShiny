@@ -39,7 +39,8 @@ loadBedTrack(
 
 - color:
 
-  character string, a legal CSS color, or "random", "gray" by default
+  character string, a legal CSS color, or "random", "" by default, which
+  leaves the color to igv.js
 
 - trackHeight:
 

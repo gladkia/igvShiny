@@ -43,7 +43,7 @@ is handed — including the defaults the loader fills in:
 `#> loadBedTrackFromFile`\
 `#>   elementID: igv`\
 `#>   trackName: my regions`\
-`#>   bedFilepath: tracks/file24031809030c.bed`\
+`#>   bedFilepath: tracks/file25a2492a9acd.bed`\
 `#>   color: `\
 `#>   trackHeight: 50`\
 `#>   displayMode: EXPANDED`\
@@ -337,7 +337,7 @@ without it the parser guesses the layout from header names it recognises
 `#> loadGwasTrack`\
 `#>   elementID: igv`\
 `#>   trackName: gwas`\
-`#>   gwasDataFilepath: tracks/file24032574f9ea.gwas`\
+`#>   gwasDataFilepath: tracks/file25a23cc77d62.gwas`\
 `#>   color: red`\
 `#>   trackHeight: 200`\
 `#>   autoscale: FALSE`\
@@ -520,12 +520,12 @@ options that are useful from R, and it grows.
 `#> [8] base     `\
 `#> `\
 `#> other attached packages:`\
-`#> [1] igvShiny_1.11.22     shiny_1.16.1         GenomicRanges_1.67.0`\
+`#> [1] igvShiny_1.11.23     shiny_1.16.1         GenomicRanges_1.67.0`\
 `#> [4] Seqinfo_1.5.0        IRanges_2.49.0       S4Vectors_0.53.1    `\
 `#> [7] BiocGenerics_0.61.1  generics_0.1.4       BiocStyle_2.43.1    `\
 `#> `\
 `#> loaded via a namespace (and not attached):`\
-`#>  [1] jsonlite_2.0.0          futile.logger_1.4.9     compiler_4.7.0         `\
+`#>  [1] jsonlite_2.1.0          futile.logger_1.4.9     compiler_4.7.0         `\
 `#>  [4] BiocManager_1.30.28     promises_1.5.0          Rcpp_1.1.2             `\
 `#>  [7] later_1.4.8             jquerylib_0.1.4         systemfonts_1.3.6      `\
 `#> [10] textshaping_1.1.0       yaml_2.3.12             fastmap_1.2.0          `\
@@ -538,5 +538,5 @@ options that are useful from R, and it grows.
 `#> [31] formatR_1.14            pkgdown_2.2.1           magrittr_2.0.5         `\
 `#> [34] futile.options_1.0.1    digest_0.6.39           xtable_1.8-8           `\
 `#> [37] lifecycle_1.0.5         evaluate_1.0.5          lambda.r_1.2.6         `\
-`#> [40] ragg_1.6.0              httr_1.4.9              rmarkdown_2.32         `\
+`#> [40] ragg_1.6.0              httr_1.4.9              rmarkdown_2.33         `\
 `#> [43] tools_4.7.0             htmltools_0.5.9`
