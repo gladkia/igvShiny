@@ -840,3 +840,130 @@ test_that("loadBedTrack sends a feature with NA name and score whole", {
   expect_identical(feat$strand, "+")
   end_session(session)
 })
+
+# IGVS-37: NA in the other text tracks. Each file is decoded with the parser
+# igv.js uses for its format; "visible" counts what the igv.js feature index
+# hands to the renderer, which is where a NaN coordinate loses its neighbours.
+decode_written_track <- function(path, config) {
+  skip_if_not(nzchar(Sys.which("node")), "Node.js not available")
+  igv <- system.file("htmlwidgets", "lib", "igv-3.8.4.min.js",
+                     package = "igvShiny")
+  config_json <- as.character(jsonlite::toJSON(config, auto_unbox = TRUE))
+  out <- system2(Sys.which("node"),
+                 args = shQuote(c(test_path("helper-igv-decode.js"), igv,
+                                  config_json, path)),
+                 stdout = TRUE)
+  expect_null(attr(out, "status"))
+  jsonlite::fromJSON(paste(out, collapse = "\n"), simplifyVector = FALSE)
+}
+
+gwas_tbl <- function(n = 200) {
+  data.frame(SNP = paste0("rs", seq_len(n)), CHR = "chr1",
+             BP = 1000 + 10 * seq_len(n), P = 1e-5)
+}
+
+test_that("a gwas row without a position hides no other row (real igv.js)", {
+  tbl <- gwas_tbl()
+  tbl$BP[50] <- NA
+  tbl$P[60] <- NA
+  path <- tempfile(fileext = ".gwas")
+  on.exit(unlink(path))
+
+  igvShiny:::.gwasTrackPayload("g", tbl, path)
+  res <- decode_written_track(path, list(format = "gwas"))
+  expect_length(res$features, 199L)
+  expect_identical(res$visible, 199L)
+  # NaN (null in JSON), which igv.js skips; 0 would break autoscaling
+  expect_null(res$features[[59]]$value)
+
+  # unrecognized headers, located by the columns option
+  names(tbl) <- c("a", "b", "c", "d")
+  tbl <- tbl[c("a", "d", "b", "c")]
+  columns <- list(chromosome = 3, position = 4, value = 2)
+  igvShiny:::.gwasTrackPayload("g", tbl, path,
+                               trackConfig = list(columns = columns))
+  res <- decode_written_track(path, list(format = "gwas", columns = columns))
+  expect_identical(res$visible, 199L)
+})
+
+test_that("GWASTrack leaves out a row without a position", {
+  tbl <- gwas_tbl()
+  tbl$BP[50] <- NA
+  track <- GWASTrack("g", tbl, chrom.col = 2, pos.col = 3, pval.col = 4)
+  path <- file.path(get_tracks_dir(), basename(getUrl(track)))
+  on.exit(unlink(path))
+  res <- decode_written_track(path, list(format = "gwas"))
+  expect_identical(res$visible, 199L)
+})
+
+test_that("gwas position column is found the way igv.js finds it", {
+  find <- igvShiny:::.gwasPositionColumn
+  expect_identical(find(gwas_tbl()), 3L)
+  expect_identical(find(data.frame(CHR_POS = 1, x = 1, Pos = 1)), 3L)
+  expect_identical(find(data.frame(bp = 1, x = 1, y = 1)), 1L)
+  expect_identical(find(data.frame(x = 1, y = 1, z = 1, w = 1)), 3L)
+  expect_identical(find(gwas_tbl(), list(position = 2)), 2L)
+})
+
+test_that("gff3 NA reads as a missing value and hides no row (real igv.js)", {
+  n <- 200
+  tbl <- data.frame(
+    seqid = "chr1", source = "s", type = "region",
+    start = 1000 + 10 * seq_len(n), end = 1005 + 10 * seq_len(n),
+    score = NA_real_, strand = NA_character_, phase = NA_integer_,
+    attributes = paste0("ID=r", seq_len(n))
+  )
+  tbl$end[50] <- NA
+  tbl$start[70] <- NA
+  path <- tempfile(fileext = ".gff3")
+  on.exit(unlink(path))
+  igvShiny:::.gff3TrackPayload("a", tbl, path, colorTable = list(),
+                               colorByAttribute = "", displayMode = "EXPANDED",
+                               visibilityWindow = 1e6)
+  res <- decode_written_track(path, list(format = "gff3"))
+  expect_identical(res$visible, 198L)
+  # the first feature is the header line, as before
+  feat <- res$features[[2]]
+  expect_false("score" %in% names(feat))
+  expect_identical(feat$strand, ".")
+  expect_identical(feat$phase, ".")
+})
+
+test_that("bedpe NA name and strand are missing, scores survive", {
+  tbl <- data.frame(
+    chrom1 = "chr1", start1 = c(1, 5), end1 = c(2, 6),
+    chrom2 = "chr1", start2 = c(50, 70), end2 = c(60, 80),
+    name = c(NA, "b"), score = c(NA, 700),
+    strand1 = c(NA, "+"), strand2 = c(NA, "-")
+  )
+  path <- tempfile(fileext = ".bedpe")
+  on.exit(unlink(path))
+  igvShiny:::.bedpeTrackPayload("p", tbl, path)
+  feat <- decode_written_track(path, list(format = "bedpe"))$features
+  expect_false(any(c("name", "strand1", "strand2") %in% names(feat[[1]])))
+  expect_identical(feat[[2]]$name, "b")
+  expect_identical(feat[[2]]$score, 700L)
+
+  # numeric names with the first score missing: igv.js must not take the
+  # names for the scores
+  tbl$name <- c("11", "12")
+  igvShiny:::.bedpeTrackPayload("p", tbl, path)
+  feat <- decode_written_track(path, list(format = "bedpe"))$features
+  expect_identical(feat[[2]]$name, "12")
+  expect_identical(feat[[2]]$score, 700L)
+})
+
+test_that("a splice junction with NA score or strand keeps the rest", {
+  tbl <- data.frame(
+    chrom = "chr1", start = c(10, 30), end = c(20, 40), name = c("x", "y"),
+    score = c(NA, 5), strand = c("-", NA)
+  )
+  path <- tempfile(fileext = ".bed")
+  on.exit(unlink(path))
+  igvShiny:::.spliceJunctionTrackPayload("j", tbl, path)
+  feat <- decode_written_track(path, list(format = "bed",
+                                          delimiter = "\t"))$features
+  expect_identical(feat[[1]]$strand, "-")
+  expect_identical(feat[[2]]$strand, ".")
+  expect_identical(feat[[2]]$score, 5L)
+})
