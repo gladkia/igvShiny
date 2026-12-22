@@ -770,3 +770,73 @@ test_that("bed names with tab or newline stay one feature (real igv.js)", {
   expect_identical(vapply(feat, function(f) f$strand, character(1)),
                    c("+", "-", "+", "-"))
 })
+
+# IGVS-37: write.table's default na = "NA" put the text NA in the score and
+# name columns. igv.js stops reading a bed line at a non-numeric score, so
+# strand and the BED12 blocks were lost; a missing name was labelled "NA".
+# The writer sends "." instead, which the parser reads as score 0 and an
+# empty name. Decoded with the real bundled parser, as above.
+decode_written_bed <- function(path) {
+  binding <- system.file("htmlwidgets", "igvShiny.js", package = "igvShiny")
+  out <- system2(Sys.which("node"),
+                 args = c(shQuote(test_path("helper-js-harness.js")),
+                          shQuote(binding), "bed-delimiter", shQuote(path)),
+                 stdout = TRUE, stderr = TRUE)
+  status <- attr(out, "status")
+  if (!is.null(status) && status != 0L) {
+    fail(paste(c("harness failed:", out), collapse = "\n"))
+  }
+  jsonlite::fromJSON(paste(out, collapse = "\n"),
+                     simplifyVector = FALSE)$bedDelimiter$bedHostileFeatures
+}
+
+test_that("a bed feature with NA score keeps strand and exons (real igv.js)", {
+  skip_if_not(nzchar(Sys.which("node")), "Node.js not available")
+  tbl <- data.frame(
+    chr = "chr1", start = 100, end = 400, name = "tx",
+    score = NA_real_, strand = "+", thickStart = 100, thickEnd = 400,
+    itemRgb = "0", blockCount = 2L, blockSizes = "50,60",
+    blockStarts = "0,240", stringsAsFactors = FALSE
+  )
+  path <- tempfile(fileext = ".bed")
+  on.exit(unlink(path))
+  igvShiny:::.bedTrackPayload("bed", tbl, path)
+  feat <- decode_written_bed(path)[[1]]
+  expect_identical(feat$score, 0L)
+  expect_identical(feat$strand, "+")
+  expect_length(feat$exons, 2L)
+  expect_identical(feat$exons[[1]]$start, 100L)
+  expect_identical(feat$exons[[2]]$start, 340L)
+})
+
+test_that("a bed feature with NA name decodes with an empty name", {
+  skip_if_not(nzchar(Sys.which("node")), "Node.js not available")
+  tbl <- data.frame(
+    chr = "chr1", start = 100, end = 200, name = NA_character_,
+    score = 5, strand = "-", stringsAsFactors = FALSE
+  )
+  path <- tempfile(fileext = ".bed")
+  on.exit(unlink(path))
+  igvShiny:::.bedTrackPayload("bed", tbl, path)
+  feat <- decode_written_bed(path)[[1]]
+  expect_identical(feat$name, "")
+  expect_identical(feat$score, 5L)
+  expect_identical(feat$strand, "-")
+})
+
+test_that("loadBedTrack sends a feature with NA name and score whole", {
+  skip_if_not(nzchar(Sys.which("node")), "Node.js not available")
+  session <- fake_session()
+  tbl <- data.frame(
+    chrom = "chr1", start = 100, end = 200, name = NA_character_,
+    score = NA_real_, strand = "+", stringsAsFactors = FALSE
+  )
+  loadBedTrack(session, ELEMENT_ID, "na", tbl, validateReference = FALSE)
+  msg <- last_message(session, "loadBedTrackFromFile")
+  path <- file.path(get_tracks_dir(), basename(msg$bedFilepath))
+  feat <- decode_written_bed(path)[[1]]
+  expect_identical(feat$name, "")
+  expect_identical(feat$score, 0L)
+  expect_identical(feat$strand, "+")
+  end_session(session)
+})

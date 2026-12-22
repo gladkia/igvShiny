@@ -1,3 +1,5 @@
+## igvShiny 1.11.22 - 2026-12-22
+* Fix bed features with a missing score losing strand and exons, and a missing name being drawn as NA
 ## igvShiny 1.11.21 - 2026-12-18
 * Support a tabix index for the gff3 annotation of a custom genome: genomeAnnotationIndex
 ## igvShiny 1.11.20 - 2026-12-18
