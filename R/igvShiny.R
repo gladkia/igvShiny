@@ -1210,6 +1210,10 @@ loadBedTrack <-
   # names are numeric, overwrites every score with the name
   if (NCOL(tbl) >= 8L && anyNA(tbl[[8]])) {
     score <- as.character(tbl[[8]])
+    if (is.numeric(tbl[[8]])) {
+      # as.character() follows the OutDec option, write.table() does not
+      score <- sub(getOption("OutDec"), ".", score, fixed = TRUE)
+    }
     score[is.na(score)] <- "NA"
     tbl[[8]] <- score
   }

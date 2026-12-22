@@ -849,12 +849,15 @@ decode_written_track <- function(path, config) {
   igv <- system.file("htmlwidgets", "lib", "igv-3.8.4.min.js",
                      package = "igvShiny")
   config_json <- as.character(jsonlite::toJSON(config, auto_unbox = TRUE))
-  out <- system2(Sys.which("node"),
-                 args = shQuote(c(test_path("helper-igv-decode.js"), igv,
-                                  config_json, path)),
-                 stdout = TRUE)
-  expect_null(attr(out, "status"))
-  jsonlite::fromJSON(paste(out, collapse = "\n"), simplifyVector = FALSE)
+  # through a file: on Windows system2(stdout = TRUE) breaks a long line
+  json <- tempfile(fileext = ".json")
+  on.exit(unlink(json))
+  status <- system2(Sys.which("node"),
+                    args = shQuote(c(test_path("helper-igv-decode.js"), igv,
+                                     config_json, path)),
+                    stdout = json)
+  expect_identical(status, 0L)
+  jsonlite::fromJSON(json, simplifyVector = FALSE)
 }
 
 gwas_tbl <- function(n = 200) {
@@ -951,6 +954,15 @@ test_that("bedpe NA name and strand are missing, scores survive", {
   feat <- decode_written_track(path, list(format = "bedpe"))$features
   expect_identical(feat[[2]]$name, "12")
   expect_identical(feat[[2]]$score, 700L)
+
+  # a decimal score is written with "." whatever the OutDec option says
+  tbl$score <- c(NA, 0.5)
+  old <- options(OutDec = ",")
+  on.exit(options(old), add = TRUE)
+  igvShiny:::.bedpeTrackPayload("p", tbl, path)
+  options(old)
+  feat <- decode_written_track(path, list(format = "bedpe"))$features
+  expect_identical(feat[[2]]$score, 0.5)
 })
 
 test_that("a splice junction with NA score or strand keeps the rest", {
