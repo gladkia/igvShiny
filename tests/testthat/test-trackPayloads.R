@@ -395,9 +395,23 @@ test_that(".spliceJunctionTrackPayload rejects a table without chr/start/end", {
 # builder/sender split (bd7a6a8, the commit before stage 1), recorded with
 # the same calls. igvShiny.js reads these keys, so the names and their order
 # are pinned literally rather than compared with the builder's own output.
+# IGVS-37: the default values are pinned as literals too, recorded by
+# running the loaders with only their required arguments (plus
+# validateReference = FALSE where the fake session has no genome); served
+# paths, session urls and inlined tables cannot be literals and stay out.
 
 wire_names <- function(session, type) {
   names(last_message(session, type))
+}
+
+# Pin literal default values of message keys; keys whose value cannot be a
+# literal (served paths, session urls, inlined tables) are left to the
+# tests that read them.
+wire_values <- function(session, type, expected) {
+  msg <- last_message(session, type)
+  for (key in names(expected)) {
+    expect_identical(msg[[key]], expected[[key]], info = key)
+  }
 }
 
 test_that("bed and bedGraph loaders send their pre-refactor keys", {
@@ -407,17 +421,26 @@ test_that("bed and bedGraph loaders send their pre-refactor keys", {
   expect_identical(wire_names(session, "loadBedTrackFromFile"),
                    c("elementID", "trackName", "bedFilepath", "color",
                      "trackHeight"))
+  wire_values(session, "loadBedTrackFromFile",
+              list(color = "", trackHeight = 50))
 
   loadBedGraphTrack(session, id, "g", payload_bed_tbl(), autoscale = TRUE,
                     validateReference = FALSE)
   expect_identical(wire_names(session, "loadBedGraphTrack"),
                    c("elementID", "trackName", "tbl", "color", "trackHeight",
                      "autoscale", "min", "max", "autoscaleGroup"))
+  # min/max default to NA here, unlike the URL loader's 0/1
+  wire_values(session, "loadBedGraphTrack",
+              list(color = "gray", trackHeight = 30, min = NA_real_,
+                   max = NA_real_, autoscaleGroup = -1))
 
   loadBedGraphTrackFromURL(session, id, "u", "https://example.org/a.bw")
   expect_identical(wire_names(session, "loadBedGraphTrackFromURL"),
                    c("elementID", "trackName", "url", "color", "trackHeight",
                      "autoscale", "min", "max", "autoscaleGroup"))
+  wire_values(session, "loadBedGraphTrackFromURL",
+              list(color = "gray", trackHeight = 30, autoscale = TRUE,
+                   min = 0, max = 1, autoscaleGroup = -1))
   end_session(session)
 })
 
@@ -434,6 +457,9 @@ test_that("seg and gwas loaders send their pre-refactor keys", {
   expect_identical(wire_names(session, "loadGwasTrack"),
                    c("elementID", "trackName", "gwasDataFilepath", "color",
                      "trackHeight", "autoscale", "min", "max"))
+  wire_values(session, "loadGwasTrack",
+              list(color = "red", trackHeight = 200, autoscale = FALSE,
+                   min = 0, max = 35))
   end_session(session)
 })
 
@@ -444,12 +470,16 @@ test_that("bam and cram loaders send their pre-refactor keys", {
   expect_identical(wire_names(session, "loadBamTrackFromURL"),
                    c("elementID", "trackName", "bam", "index", "displayMode",
                      "showAllBases"))
+  wire_values(session, "loadBamTrackFromURL",
+              list(displayMode = "EXPANDED", showAllBases = FALSE))
 
   bam <- system.file(package = "igvShiny", "extdata", "tumor.bam")
   loadBamTrackFromLocalFile(session, id, "bf", bam, validateReference = FALSE)
   # the local-file loader has never sent showAllBases
   expect_identical(wire_names(session, "loadBamTrackFromURL"),
                    c("elementID", "trackName", "bam", "index", "displayMode"))
+  wire_values(session, "loadBamTrackFromURL",
+              list(displayMode = "EXPANDED"))
 
   loadCramTrackFromURL(session, id, "cu", "a.cram", "a.crai")
   expect_identical(wire_names(session, "loadCramTrackFromURL"),
@@ -460,6 +490,12 @@ test_that("bam and cram loaders send their pre-refactor keys", {
   writeBin(charToRaw("CRAI"), paste0(cram, ".crai"))
   on.exit(unlink(c(cram, paste0(cram, ".crai"))))
   loadCramTrackFromLocalData(session, id, "cl", cram,
+                             validateReference = FALSE)
+  expect_identical(wire_names(session, "loadCramTrackFromURL"),
+                   c("elementID", "trackName", "cram", "index"))
+
+  # the LocalFile spelling is the same function, with the same message
+  loadCramTrackFromLocalFile(session, id, "cf", cram,
                              validateReference = FALSE)
   expect_identical(wire_names(session, "loadCramTrackFromURL"),
                    c("elementID", "trackName", "cram", "index"))
@@ -477,6 +513,8 @@ test_that("local bam data loader sends the local-file loader's keys (#216)", {
                             validateReference = FALSE)
   expect_identical(wire_names(session, "loadBamTrackFromURL"),
                    c("elementID", "trackName", "bam", "index", "displayMode"))
+  wire_values(session, "loadBamTrackFromURL",
+              list(displayMode = "EXPANDED"))
   end_session(session)
 })
 
@@ -503,28 +541,48 @@ test_that("gff3 and splice junction loaders send their pre-refactor keys", {
   expect_identical(wire_names(session, "loadGFF3TrackFromURL"),
                    c("elementID", "trackName", "dataURL", "indexURL",
                      gff3_keys))
+  wire_values(session, "loadGFF3TrackFromURL",
+              list(color = "gray", trackHeight = 50))
 
   loadGFF3TrackFromLocalData(session, id, "fl", payload_gff3_tbl(),
                              colorTable = list(), colorByAttribute = "biotype",
                              displayMode = "EXPANDED", visibilityWindow = 10)
   expect_identical(wire_names(session, "loadGFF3TrackFromLocalData"),
                    c("elementID", "trackName", "filePath", gff3_keys))
+  wire_values(session, "loadGFF3TrackFromLocalData",
+              list(color = "gray", trackHeight = 50))
 
   sj_keys <- c("elementID", "trackName", "url", "indexURL", "trackHeight",
                "displayMode")
   loadSpliceJunctionTrackFromURL(session, id, "ju", "x.bed")
   expect_identical(wire_names(session, "loadSpliceJunctionTrackFromURL"),
                    sj_keys)
+  wire_values(session, "loadSpliceJunctionTrackFromURL",
+              list(indexURL = "", trackHeight = 100,
+                   displayMode = "COLLAPSED"))
 
   loadSpliceJunctionTrackFromLocalData(session, id, "jl",
                                        payload_junction_tbl())
   msg <- last_message(session, "loadSpliceJunctionTrackFromURL")
   # the served bed is tab-separated, and igv.js has to be told
   expect_identical(names(msg), c(sj_keys, "delimiter"))
+  wire_values(session, "loadSpliceJunctionTrackFromURL",
+              list(indexURL = "", trackHeight = 100,
+                   displayMode = "COLLAPSED", delimiter = "\t"))
   # the served file is the six-column junction bed the builder writes
   served <- readLines(file.path(get_tracks_dir(), basename(msg$url)))
   expect_length(served, 2L)
   expect_length(strsplit(served[[1]], "\t")[[1]], 6L)
+
+  # uniqueMappingQuality and displayMode defaults are pinned at loader
+  # defaults in test-loadTracks.R (#149); trackHeight is not
+  loadSpliceJunctionTrackFromAlignments(session, id, "ja", "bam")
+  expect_identical(
+    wire_names(session, "loadSpliceJunctionTrackFromAlignments"),
+    c("elementID", "trackName", "alignmentTrackName",
+      "uniqueMappingQuality", "trackHeight", "displayMode"))
+  wire_values(session, "loadSpliceJunctionTrackFromAlignments",
+              list(trackHeight = 100))
   end_session(session)
 })
 

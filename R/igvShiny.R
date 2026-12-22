@@ -1145,6 +1145,10 @@ loadBedTrack <-
     row.names = FALSE,
     col.names = FALSE,
     quote = FALSE,
+    # IGVS-37: the text "NA" (write.table's default) stops the igv.js bed
+    # decoder at the score, losing strand and BED12 blocks, and labels a
+    # missing name "NA"; "." reads as score 0 and an empty name
+    na = ".",
     file = path
   )
   flog.debug("--- igvShiny.R, .bedTrackPayload wrote %d,%d to %s",
