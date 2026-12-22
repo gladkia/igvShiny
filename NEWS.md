@@ -1,3 +1,7 @@
+## igvShiny 1.11.23 - 2026-12-22
+* Fix one gwas or gff3 row without a position hiding a tenth of the track around it
+* Fix splice junctions with a missing score losing their strand
+* Fix missing names and strands in bedpe and gff3 tracks being shown as NA
 ## igvShiny 1.11.22 - 2026-12-22
 * Fix bed features with a missing score losing strand and exons, and a missing name being drawn as NA
 ## igvShiny 1.11.21 - 2026-12-18

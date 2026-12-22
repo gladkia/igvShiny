@@ -27,7 +27,7 @@ loadBedTrack(
 \item{tbl}{data.frame, with at least "chrom" "start" "end" columns}
 
 \item{color}{character string, a legal CSS color, or "random",
-"gray" by default}
+"" by default, which leaves the color to igv.js}
 
 \item{trackHeight}{an integer, 50 (pixels) by default}
 

@@ -209,3 +209,54 @@ get_tracks_dir <- function(env_var = "TRACKS_DIR") {
   names(tbl) <- clean(names(tbl))
   tbl
 } # .sanitizeTabularFields
+#-------------------------------------------------------------------------------
+#' Drop rows that have no genomic position
+#'
+#' @description igv.js reads a missing coordinate in a gwas or gff3 file as
+#' NaN and keeps the feature. In its interval index one NaN hides the whole
+#' block of neighbouring features, a tenth of the chromosome's rows, without
+#' an error (IGVS-37). Such a row cannot be drawn anyway, so it is left out.
+#'
+#' @param tbl data.frame about to be written for igv.js
+#' @param columns integer vector, the numbers of the coordinate columns;
+#' numbers past the end of the table are ignored
+#' @param trackName character string, for the log
+#'
+#' @return the data.frame without the rows missing any of the coordinates
+#'
+#' @noRd
+.dropMissingPositions <- function(tbl, columns, trackName) {
+  missingPos <- rep(FALSE, NROW(tbl))
+  for (column in columns[columns %in% seq_along(tbl)]) {
+    missingPos <- missingPos | is.na(tbl[[column]])
+  }
+  if (!any(missingPos)) {
+    return(tbl)
+  }
+  futile.logger::flog.warn(
+    "track '%s': left out %d row(s) without a genomic position",
+    trackName, sum(missingPos)
+  )
+  tbl[!missingPos, , drop = FALSE]
+} # .dropMissingPositions
+#-------------------------------------------------------------------------------
+#' Find the position column igv.js will read in a gwas table
+#'
+#' @description Same rule as the igv.js gwas parser: an explicit
+#' \code{columns} option wins, then the last header it recognizes, then the
+#' third column.
+#'
+#' @param tbl data.frame, the gwas table
+#' @param columns the igv.js \code{columns} option, or NULL
+#'
+#' @return a column number
+#'
+#' @noRd
+.gwasPositionColumn <- function(tbl, columns = NULL) {
+  if (!is.null(columns)) {
+    return(as.integer(as.list(columns)[["position"]]))
+  }
+  known <- which(tolower(names(tbl)) %in%
+                   c("bp", "pos", "position", "chr_pos"))
+  if (length(known) > 0L) max(known) else 3L
+} # .gwasPositionColumn

@@ -1005,7 +1005,7 @@ removeUserAddedTracks <- function(session, id) {
 #' @param trackName character string
 #' @param tbl data.frame, with at least "chrom" "start" "end" columns
 #' @param color character string, a legal CSS color, or "random",
-#' "gray" by default
+#' "" by default, which leaves the color to igv.js
 #' @param trackHeight an integer, 50 (pixels) by default
 #' @param deleteTracksOfSameName logical, default TRUE
 #' @param quiet logical, default TRUE, controls verbosity
@@ -1205,12 +1205,25 @@ loadBedTrack <-
     color <- randomColors[sample(seq_along(randomColors), 1)]
 
   tbl <- tbl[order(tbl[[1]], tbl[[2]]), , drop = FALSE]
+  # IGVS-37: "." is the bedpe missing value, except in the score: igv.js
+  # takes a "." score in the first row as "no score column" and, when all
+  # names are numeric, overwrites every score with the name
+  if (NCOL(tbl) >= 8L && anyNA(tbl[[8]])) {
+    score <- as.character(tbl[[8]])
+    if (is.numeric(tbl[[8]])) {
+      # as.character() follows the OutDec option, write.table() does not
+      score <- sub(getOption("OutDec"), ".", score, fixed = TRUE)
+    }
+    score[is.na(score)] <- "NA"
+    tbl[[8]] <- score
+  }
   write.table(
     .sanitizeTabularFields(tbl),
     sep = "\t",
     row.names = FALSE,
     col.names = FALSE,
     quote = FALSE,
+    na = ".",
     file = path
   )
   flog.debug("--- igvShiny.R, .bedpeTrackPayload wrote %d,%d to %s",
@@ -1891,6 +1904,22 @@ loadGwasTrack <- function(session,
   checkmate::assert_class(tbl.gwas, "data.frame")
   checkmate::assert_string(path)
 
+  config <- list(
+    trackName = trackName,
+    gwasDataFilepath = file.path("tracks", basename(path)),
+    color = "red",
+    trackHeight = 200,
+    autoscale = FALSE,
+    min = ymin,
+    max = ymax
+  )
+  config <- .sanitizeAndMergeOptions(config, trackConfig)
+
+  # a missing p-value stays "NA": igv.js skips it, while an empty one would
+  # read as p = 0 and break autoscaling
+  tbl.gwas <- .dropMissingPositions(
+    tbl.gwas, .gwasPositionColumn(tbl.gwas, config$columns), trackName
+  )
   write.table(
     .sanitizeTabularFields(tbl.gwas),
     sep = "\t",
@@ -1901,18 +1930,7 @@ loadGwasTrack <- function(session,
   flog.debug("--- igvShiny.R, .gwasTrackPayload wrote %d,%d to %s",
              NROW(tbl.gwas), NCOL(tbl.gwas), path)
 
-  config <- list(
-    trackName = trackName,
-    gwasDataFilepath = file.path("tracks", basename(path)),
-    color = "red",
-    trackHeight = 200,
-    autoscale = FALSE,
-    min = ymin,
-    max = ymax
-  )
-
-  list(config = .sanitizeAndMergeOptions(config, trackConfig),
-       files = path)
+  list(config = config, files = path)
 } # .gwasTrackPayload
 
 #-------------------------------------------------------------------------------
@@ -2709,11 +2727,13 @@ loadGFF3TrackFromLocalData <-
   checkmate::assert_class(tbl.gff3, "data.frame")
   checkmate::assert_string(path)
 
+  tbl.gff3 <- .dropMissingPositions(tbl.gff3, c(4L, 5L), trackName)
   write.table(
     .sanitizeTabularFields(tbl.gff3, percentEncode = TRUE),
     sep = "\t",
     row.names = FALSE,
     quote = FALSE,
+    na = ".", # the GFF3 missing value
     file = path
   )
   flog.debug("--- igvShiny.R, .gff3TrackPayload wrote %d,%d to %s",
@@ -3254,6 +3274,7 @@ loadSpliceJunctionTrackFromLocalData <-
     file = path,
     sep = "\t",
     quote = FALSE,
+    na = ".", # as in .bedTrackPayload: "NA" as score loses the strand
     row.names = FALSE,
     col.names = FALSE
   )
