@@ -1,6 +1,7 @@
 # Range request server support for igvShiny
 # Enables HTTP 206 Partial Content streaming of local files directly from disk
-# via ShinySession$registerDataObj(), with zero in-memory overhead.
+# via ShinySession$registerDataObj(). A range is read into memory, a full
+# file is streamed from disk by httpuv.
 
 #' Internal HTTP Range request handler for local files
 #'
@@ -27,18 +28,16 @@
     "Access-Control-Allow-Origin" = "*"
   )
 
-  # Full-file GET helper: returns 200 OK with the entire file
+  # Full-file GET helper: 200 OK, streamed from disk by httpuv, which also
+  # sets Content-Length. as.character(100000) is "1e+05", and a client reads
+  # that as a body of one byte. (Shiny still sends "1e+05" for a HEAD request
+  # and overwrites any value set here; igv.js sends none for these files.)
   serveFullFile <- function() {
-    con <- file(filePath, "rb")
-    on.exit(close(con), add = TRUE)
-    bytes <- readBin(con, "raw", n = fileSize)
-    headers <- defaultHeaders
-    headers[["Content-Length"]] <- as.character(fileSize)
     shiny::httpResponse(
       status = 200L,
       content_type = "application/octet-stream",
-      content = bytes,
-      headers = headers
+      content = list(file = filePath, owned = FALSE),
+      headers = defaultHeaders
     )
   }
 
@@ -109,7 +108,13 @@
     return(serveFullFile())
   }
 
-  lengthToRead <- as.integer(end - start + 1)
+  # "bytes=0-" asks for the whole file, and a range of 2 GB or more does not
+  # fit in one readBin() call. A server may ignore Range (RFC 7233 3.1).
+  lengthToRead <- end - start + 1
+  if (identical(rangeVal, "0-") || lengthToRead > .Machine$integer.max) {
+    return(serveFullFile())
+  }
+  lengthToRead <- as.integer(lengthToRead)
 
   con <- file(filePath, "rb")
   on.exit(close(con), add = TRUE)
