@@ -1,3 +1,6 @@
+## igvShiny 1.11.24 - 2026-12-23
+* Fix serveLocalFile() sending one byte of a file whose size R prints as 1e+05, and failing on ranges above 2 GB
+* Avoid reading the whole file into memory when serveLocalFile() is asked for all of it
 ## igvShiny 1.11.23 - 2026-12-22
 * Fix one gwas or gff3 row without a position hiding a tenth of the track around it
 * Fix splice junctions with a missing score losing their strand

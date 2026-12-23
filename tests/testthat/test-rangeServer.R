@@ -1,6 +1,14 @@
 library(testthat)
 library(igvShiny)
 
+# a full file is streamed from disk by httpuv, which sets Content-Length;
+# a file set as owned would be deleted after the response
+expect_full_file <- function(resp, path) {
+  expect_equal(resp$status, 200L)
+  expect_identical(resp$content, list(file = path, owned = FALSE))
+  expect_null(resp$headers[["Content-Length"]])
+}
+
 test_that(".serveFileWithHttpRange returns 404 for non-existent files", {
   req <- as.environment(list(REQUEST_METHOD = "GET", PATH_INFO = "/test"))
   resp <- igvShiny:::.serveFileWithHttpRange("/non/existent/file.bin", req)
@@ -17,8 +25,7 @@ test_that(".serveFileWithHttpRange returns 200 for full-file requests", {
 
   expect_equal(resp$status, 200L)
   expect_equal(resp$headers[["Accept-Ranges"]], "bytes")
-  expect_equal(resp$headers[["Content-Length"]], "100")
-  expect_equal(as.integer(resp$content), 0:99)
+  expect_full_file(resp, tmp)
 })
 
 test_that(".serveFileWithHttpRange returns 206 with correct byte slices", {
@@ -116,8 +123,7 @@ test_that(".serveFileWithHttpRange ignores multiple or malformed ranges and retu
   ))
   resp_multi <- igvShiny:::.serveFileWithHttpRange(tmp, req_multi)
   expect_equal(resp_multi$status, 200L)
-  expect_equal(resp_multi$headers[["Content-Length"]], "50")
-  expect_equal(length(resp_multi$content), 50L)
+  expect_full_file(resp_multi, tmp)
 
   # Malformed range (ignore and return 200)
   req_malformed <- as.environment(list(
@@ -126,7 +132,7 @@ test_that(".serveFileWithHttpRange ignores multiple or malformed ranges and retu
   ))
   resp_malformed <- igvShiny:::.serveFileWithHttpRange(tmp, req_malformed)
   expect_equal(resp_malformed$status, 200L)
-  expect_equal(resp_malformed$headers[["Content-Length"]], "50")
+  expect_full_file(resp_malformed, tmp)
 })
 
 test_that(".serveFileWithHttpRange works on real BAM and BAI sample files", {
@@ -567,4 +573,40 @@ test_that(".serveFileWithHttpRange answers end-before-start with an empty 200", 
     expect_equal(resp$status, 200L)
     expect_length(resp$content, 0L)
   }
+})
+
+test_that(".serveFileWithHttpRange streams a whole-file range from disk", {
+  tmp <- tempfile(fileext = ".bin")
+  on.exit(unlink(tmp), add = TRUE)
+  writeBin(as.raw(0:99), tmp)
+
+  req <- as.environment(list(REQUEST_METHOD = "GET", HTTP_RANGE = "bytes=0-"))
+  expect_full_file(igvShiny:::.serveFileWithHttpRange(tmp, req), tmp)
+})
+
+test_that(".serveFileWithHttpRange handles files and ranges above 2 GB", {
+  # sparse on Linux and macOS; Windows would write 3 GB of zeros
+  skip_on_os("windows")
+  tmp <- tempfile(fileext = ".bin")
+  on.exit(unlink(tmp), add = TRUE)
+  file.create(tmp)
+  con <- file(tmp, "r+b")
+  seek(con, where = 3e9 - 1, origin = "start", rw = "write")
+  writeBin(as.raw(7), con)
+  close(con)
+  expect_equal(file.size(tmp), 3e9)
+
+  # too long for one readBin() call: the whole file, not an error
+  for (range in c("bytes=5-", "bytes=0-2999999999", "bytes=-2500000000")) {
+    req <- as.environment(list(REQUEST_METHOD = "GET", HTTP_RANGE = range))
+    expect_full_file(igvShiny:::.serveFileWithHttpRange(tmp, req), tmp)
+  }
+
+  req <- as.environment(list(REQUEST_METHOD = "GET",
+                             HTTP_RANGE = "bytes=2999999998-"))
+  resp <- igvShiny:::.serveFileWithHttpRange(tmp, req)
+  expect_equal(resp$status, 206L)
+  expect_equal(resp$headers[["Content-Range"]],
+               "bytes 2999999998-2999999999/3000000000")
+  expect_equal(resp$content, as.raw(c(0, 7)))
 })
