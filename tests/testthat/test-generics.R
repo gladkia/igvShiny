@@ -138,6 +138,9 @@ test_that("getGenomicRegion with a requestId answers once, fresh, on its own inp
   # still emits that region
   expect_identical(vapply(res$backAgain, `[[`, character(1), "value"),
                    c("chr2:1-10", "chr1:1-10"))
+  # a debounced locuschange of a re-rendered browser reports nothing
+  expect_identical(vapply(res$afterRerender, `[[`, character(1), "value"),
+                   "chr3:1-10")
 })
 
 test_that("a getGenomicRegion request replayed at handler registration is answered", {

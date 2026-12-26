@@ -993,6 +993,19 @@ function runHarness(jsPath, scenario) {
          moveTo('chr1');
          await debounced();
          const backAgain = inputs.slice();
+         // a locuschange still debounced when the widget is re-rendered never
+         // reports the old browser's region over the new one
+         moveTo('chr2');
+         pend.length = 0;
+         w.renderValue(opts('d'));
+         const fourth2 = mkBrowser('d');
+         fourth2.referenceFrameList = [{ chr: 'chr3', start: 0, end: 10 }];
+         pend[0].res(fourth2);
+         await tick(); await tick();
+         inputs.length = 0;
+         handlers.getGenomicRegion({ elementID: 'igv1' });
+         await debounced();
+         const afterRerender = inputs.slice();
          results.regionRequest = {
             beforeReady: beforeReady,
             first: first,
@@ -1008,7 +1021,8 @@ function runHarness(jsPath, scenario) {
             detached: detached,
             sixth: sixth,
             legacy: legacy,
-            backAgain: backAgain
+            backAgain: backAgain,
+            afterRerender: afterRerender
          };
       }
 

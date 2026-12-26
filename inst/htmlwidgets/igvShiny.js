@@ -340,6 +340,9 @@ HTMLWidgets.widget({
                    // two widgets sitting at the same locus would otherwise
                    // suppress each other's currentGenomicRegion event (#126).
                    var container = document.getElementById(htmlContainerID);
+                   // the debounce outlives a re-render: a replaced browser
+                   // must not report its region over the new one's
+                   if(!container || container.igvBrowser !== browser) return;
                    var previousLocString = container.chromLocString;
                    container.chromLocString = chromLocString;
                    var eventNames = currentGenomicRegionEventNames(htmlContainerID);
