@@ -43,7 +43,7 @@ is handed — including the defaults the loader fills in:
 `#> loadBedTrackFromFile`\
 `#>   elementID: igv`\
 `#>   trackName: my regions`\
-`#>   bedFilepath: tracks/file2447724d65a9.bed`\
+`#>   bedFilepath: tracks/file249060867a21.bed`\
 `#>   color: `\
 `#>   trackHeight: 50`\
 `#>   displayMode: EXPANDED`\
@@ -337,7 +337,7 @@ without it the parser guesses the layout from header names it recognises
 `#> loadGwasTrack`\
 `#>   elementID: igv`\
 `#>   trackName: gwas`\
-`#>   gwasDataFilepath: tracks/file2447769ea2ee.gwas`\
+`#>   gwasDataFilepath: tracks/file249034357f52.gwas`\
 `#>   color: red`\
 `#>   trackHeight: 200`\
 `#>   autoscale: FALSE`\
@@ -520,7 +520,7 @@ options that are useful from R, and it grows.
 `#> [8] base     `\
 `#> `\
 `#> other attached packages:`\
-`#> [1] igvShiny_1.11.24     shiny_1.16.1         GenomicRanges_1.67.0`\
+`#> [1] igvShiny_1.11.25     shiny_1.16.1         GenomicRanges_1.67.0`\
 `#> [4] Seqinfo_1.5.0        IRanges_2.49.0       S4Vectors_0.53.2    `\
 `#> [7] BiocGenerics_0.61.1  generics_0.1.4       BiocStyle_2.43.3    `\
 `#> `\

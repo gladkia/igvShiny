@@ -1,7 +1,10 @@
 # Changelog
 
-## igvShiny 1.11.24 - 2026-12-23
+## igvShiny 1.11.25 - 2026-12-26
 
+- Fix getGenomicRegion() answering with the gene name in a widget that
+  starts at a gene and has not moved yet \## igvShiny 1.11.24 -
+  2026-12-23
 - Fix serveLocalFile() sending one byte of a file whose size R prints as
   1e+05, and failing on ranges above 2 GB
 - Avoid reading the whole file into memory when serveLocalFile() is
