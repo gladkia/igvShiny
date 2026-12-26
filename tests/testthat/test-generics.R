@@ -130,8 +130,17 @@ test_that("getGenomicRegion with a requestId answers once, fresh, on its own inp
                    list(list(requestId = 6L, region = "chr9:1-90")))
   expect_identical(lapply(res$sixth, `[[`, "value"),
                    list(list(requestId = 7L, region = "chr9:1-90")))
-  # without a requestId: the cached value on currentGenomicRegion.<id>
+  # without a requestId: the region on screen on currentGenomicRegion.<id>,
+  # not the initialLocus kept until the first move
   expect_identical(res$legacy[[1]]$key, "currentGenomicRegion.igv1")
+  expect_identical(res$legacy[[1]]$value, "chr8:1-80")
+  # ... and it counts as reported: a quick return to the previous region
+  # still emits that region
+  expect_identical(vapply(res$backAgain, `[[`, character(1), "value"),
+                   c("chr2:1-10", "chr1:1-10"))
+  # a debounced locuschange of a re-rendered browser reports nothing
+  expect_identical(vapply(res$afterRerender, `[[`, character(1), "value"),
+                   "chr3:1-10")
 })
 
 test_that("a getGenomicRegion request replayed at handler registration is answered", {

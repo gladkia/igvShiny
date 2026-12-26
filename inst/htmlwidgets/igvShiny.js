@@ -340,6 +340,9 @@ HTMLWidgets.widget({
                    // two widgets sitting at the same locus would otherwise
                    // suppress each other's currentGenomicRegion event (#126).
                    var container = document.getElementById(htmlContainerID);
+                   // the debounce outlives a re-render: a replaced browser
+                   // must not report its region over the new one's
+                   if(!container || container.igvBrowser !== browser) return;
                    var previousLocString = container.chromLocString;
                    container.chromLocString = chromLocString;
                    var eventNames = currentGenomicRegionEventNames(htmlContainerID);
@@ -795,7 +798,17 @@ Shiny.addCustomMessageHandler("getGenomicRegion",
           return replyGenomicRegion(message);
        }
        var elementID = message.elementID;
-       var currentValue = document.getElementById(elementID).chromLocString;
+       // Read the view itself: until the first locuschange the cached
+       // chromLocString is the initialLocus as the app gave it, so a widget
+       // started at "TP53" answered with the gene name, not a region.
+       var container = document.getElementById(elementID);
+       var frames = container.igvBrowser ? container.igvBrowser.referenceFrameList : null;
+       var currentValue = (frames && frames.length > 0)
+          ? chromLocStringFromFrame(frames[0])
+          : container.chromLocString;
+       // The locuschange handler skips a region equal to the last one sent, so
+       // record this one, or a quick return to the previous region is lost.
+       container.chromLocString = currentValue;
        igvshiny_log("current chromLocString: " + currentValue)
        var eventNames = currentGenomicRegionEventNames(elementID);
        igvshiny_log("--- calling Shiny.setInputValue:");

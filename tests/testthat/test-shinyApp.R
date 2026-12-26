@@ -394,7 +394,9 @@ test_that("getGenomicRegion replies to a module named anything but 'igv'", {
         }
         Sys.sleep(0.5)
     }
-    expect_equal(region, "all")
+    # the region on screen, not the initialLocus: igv.js opens a genome with a
+    # single contig at that contig
+    expect_equal(region, "U13369.1:1-42999")
 
     app$stop()
 })

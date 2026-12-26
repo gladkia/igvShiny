@@ -974,8 +974,38 @@ function runHarness(jsPath, scenario) {
          const sixth = replies();
          global.document.getElementById = prevLookup;
          inputs.length = 0;
-         // without a requestId: the cached value on the old input, as before
+         // without a requestId: the region on screen, on the old input
          handlers.getGenomicRegion({ elementID: 'igv1' });
+         const legacy = inputs.slice();
+         // the view leaves a reported region, a request reports the new one
+         // before the debounced locuschange, and the view is back by the time
+         // the debounce runs: the return is reported too
+         const moveTo = (chr) => {
+            third2.referenceFrameList = [{ chr: chr, start: 0, end: 10 }];
+            third2.handlers.locuschange(third2.referenceFrameList);
+         };
+         const debounced = () => new Promise((r) => setTimeout(r, 300));
+         moveTo('chr1');
+         await debounced();
+         inputs.length = 0;
+         moveTo('chr2');
+         handlers.getGenomicRegion({ elementID: 'igv1' });
+         moveTo('chr1');
+         await debounced();
+         const backAgain = inputs.slice();
+         // a locuschange still debounced when the widget is re-rendered never
+         // reports the old browser's region over the new one
+         moveTo('chr2');
+         pend.length = 0;
+         w.renderValue(opts('d'));
+         const fourth2 = mkBrowser('d');
+         fourth2.referenceFrameList = [{ chr: 'chr3', start: 0, end: 10 }];
+         pend[0].res(fourth2);
+         await tick(); await tick();
+         inputs.length = 0;
+         handlers.getGenomicRegion({ elementID: 'igv1' });
+         await debounced();
+         const afterRerender = inputs.slice();
          results.regionRequest = {
             beforeReady: beforeReady,
             first: first,
@@ -990,7 +1020,9 @@ function runHarness(jsPath, scenario) {
             fifth: fifth,
             detached: detached,
             sixth: sixth,
-            legacy: inputs.slice()
+            legacy: legacy,
+            backAgain: backAgain,
+            afterRerender: afterRerender
          };
       }
 
