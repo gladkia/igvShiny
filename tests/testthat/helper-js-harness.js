@@ -974,7 +974,7 @@ function runHarness(jsPath, scenario) {
          const sixth = replies();
          global.document.getElementById = prevLookup;
          inputs.length = 0;
-         // without a requestId: the cached value on the old input, as before
+         // without a requestId: the region on screen, on the old input
          handlers.getGenomicRegion({ elementID: 'igv1' });
          results.regionRequest = {
             beforeReady: beforeReady,

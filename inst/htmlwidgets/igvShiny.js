@@ -795,7 +795,14 @@ Shiny.addCustomMessageHandler("getGenomicRegion",
           return replyGenomicRegion(message);
        }
        var elementID = message.elementID;
-       var currentValue = document.getElementById(elementID).chromLocString;
+       // Read the view itself: until the first locuschange the cached
+       // chromLocString is the initialLocus as the app gave it, so a widget
+       // started at "TP53" answered with the gene name, not a region.
+       var container = document.getElementById(elementID);
+       var frames = container.igvBrowser ? container.igvBrowser.referenceFrameList : null;
+       var currentValue = (frames && frames.length > 0)
+          ? chromLocStringFromFrame(frames[0])
+          : container.chromLocString;
        igvshiny_log("current chromLocString: " + currentValue)
        var eventNames = currentGenomicRegionEventNames(elementID);
        igvshiny_log("--- calling Shiny.setInputValue:");
