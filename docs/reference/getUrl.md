@@ -38,5 +38,5 @@ track <-
     pval.col = 28
   )
 getUrl(track)
-#> [1] "/tmp/RtmpnhEw0y/tracks/file1eac2ecdaf33.gwas"
+#> [1] "/tmp/RtmpGQuRys/tracks/file1ead30fc2552.gwas"
 ```
