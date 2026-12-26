@@ -803,6 +803,9 @@ Shiny.addCustomMessageHandler("getGenomicRegion",
        var currentValue = (frames && frames.length > 0)
           ? chromLocStringFromFrame(frames[0])
           : container.chromLocString;
+       // The locuschange handler skips a region equal to the last one sent, so
+       // record this one, or a quick return to the previous region is lost.
+       container.chromLocString = currentValue;
        igvshiny_log("current chromLocString: " + currentValue)
        var eventNames = currentGenomicRegionEventNames(elementID);
        igvshiny_log("--- calling Shiny.setInputValue:");
