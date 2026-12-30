@@ -444,7 +444,7 @@ reports the directory in use.
 
 \
 [`sessionInfo`](https://rdrr.io/r/utils/sessionInfo.html)`(``)`\
-`#> R Under development (unstable) (2026-12-23 r91149)`\
+`#> R Under development (unstable) (2026-12-28 r91183)`\
 `#> Platform: x86_64-pc-linux-gnu`\
 `#> Running under: Ubuntu 26.04.1 LTS`\
 `#> `\
