@@ -92,7 +92,7 @@ track <-
     pval.col = 28
   )
 getUrl(track)
-#> [1] "/tmp/RtmpUxEIqe/tracks/file1dd94a35f2de.gwas"
+#> [1] "/tmp/RtmpVdzEgv/tracks/file1e543a20b0f1.gwas"
 
 # a remote gwas file: the constructor checks that the url resolves, so this
 # block reaches the network and stays out of R CMD check
